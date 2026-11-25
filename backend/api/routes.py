@@ -37,12 +37,17 @@ def get_media_type_for_file(filepath: str) -> str:
     }
     return mime_map.get(ext, "application/octet-stream")
 
+from backend.services.translation_service import TranslationService
 
 @router.post("/upload", response_model=List[DocumentDetailResponse], status_code=201)
 async def upload_document(files: List[UploadFile] = File(...)):
     """Upload one or more documents (PDF, Image, DOCX, ZIP). Batch zip processing supported."""
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded.")
+        
+    # Clear cache upon new file upload to respect freshness rule (Rule 4)
+    TranslationService._cache.clear()
+    logger.info("Cleared TranslationService cache for new document upload.")
 
     processed_results = []
     for upload_file in files:
@@ -92,7 +97,7 @@ async def list_documents(
     
     # Attach paragraphs to each document
     detailed_docs = []
-    for d in docs:
+    for d in reversed(docs):
         doc_copy = dict(d)
         doc_copy["paragraphs"] = await db_client.get_extracted_texts_by_doc_id(d["id"])
         detailed_docs.append(doc_copy)
@@ -209,9 +214,9 @@ async def download_same_format(doc_id: str, background_tasks: BackgroundTasks):
 async def download_translated(
     doc_id: str,
     background_tasks: BackgroundTasks,
-    format: Optional[str] = Query("same", description="Format: 'same' for original format, 'pdf' for PDF")
+    format: Optional[str] = Query("same", description="Format: 'same' for original, 'pdf' for PDF, 'docx' for DOCX")
 ):
-    """Download the generated English translated output in original format ('same') or PDF ('pdf')."""
+    """Download the generated English translated output in original format ('same'), PDF ('pdf'), or Word ('docx')."""
     if format == "same":
         return await download_same_format(doc_id, background_tasks)
 
@@ -224,10 +229,26 @@ async def download_translated(
     filename = doc.get("filename", "document.pdf")
     clean_fn = sanitize_filename(filename)
     base_name = clean_fn.rsplit('.', 1)[0]
-    if base_name.lower().startswith("translated_"):
-        pdf_download_name = f"{base_name}.pdf"
-    else:
-        pdf_download_name = f"Translated_{base_name}.pdf"
+    
+    if format == "docx":
+        download_name = f"Translated_{base_name}.docx" if not base_name.lower().startswith("translated_") else f"{base_name}.docx"
+        tf = tempfile.NamedTemporaryFile(delete=False, suffix=".docx")
+        tmp_path = tf.name
+        tf.close()
+        try:
+            orig_path = doc.get("original_pdf_path")
+            pdf_generator.generate_translated_docx(doc_id, filename, paragraphs, metadata, original_path=orig_path, output_path=tmp_path)
+            if not os.path.exists(tmp_path) or os.path.getsize(tmp_path) == 0:
+                cleanup_temp_file(tmp_path)
+                raise HTTPException(status_code=500, detail="Failed to generate translated DOCX.")
+            background_tasks.add_task(cleanup_temp_file, tmp_path)
+            return FileResponse(path=tmp_path, filename=download_name, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        except Exception as e:
+            cleanup_temp_file(tmp_path)
+            raise HTTPException(status_code=500, detail=f"Download error: {str(e)}")
+
+    # Default to PDF
+    pdf_download_name = f"Translated_{base_name}.pdf" if not base_name.lower().startswith("translated_") else f"{base_name}.pdf"
 
     tf = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
     tmp_path = tf.name

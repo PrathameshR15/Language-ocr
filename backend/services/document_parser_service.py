@@ -4,6 +4,7 @@ import uuid
 import time
 import json
 import tempfile
+import unicodedata
 # pyrefly: ignore [missing-import]
 import fitz  # PyMuPDF
 # pyrefly: ignore [missing-import]
@@ -154,6 +155,7 @@ class DocumentParserService:
                                                             lang=tess_lang,
                                                             config="--psm 6"
                                                         ).strip()
+                                                        cell_text = unicodedata.normalize('NFC', cell_text)   # <-- normalize right after OCR
                                                         new_grid[r_idx][c_idx] = sanitize_indic_text(cell_text)
                                                     except Exception as e:
                                                         logger.warning(f"Cell OCR failed at row {r_idx} col {c_idx}: {e}")
@@ -176,6 +178,9 @@ class DocumentParserService:
                             
                             # 3. OCR the redacted image to get clean non-table paragraphs
                             page_paras, page_conf = ocr_engine.process_image(redacted_img, page_num)
+                            for op in page_paras:
+                                if "text" in op and op["text"]:
+                                    op["text"] = unicodedata.normalize('NFC', op["text"])   # <-- normalize right after OCR
                             
                             # Determine scaling between whole-page OCR image and PDF points
                             w, h = redacted_img.size
@@ -204,6 +209,9 @@ class DocumentParserService:
                 logger.info(f"Doc {doc_id} identified as Image document.")
                 with Image.open(temp_input_path) as pil_img:
                     paragraphs, overall_confidence = ocr_engine.process_image(pil_img, page_num=1)
+                    for p in paragraphs:
+                        if "text" in p and p["text"]:
+                            p["text"] = unicodedata.normalize('NFC', p["text"])   # <-- normalize right after OCR
 
             elif ext == "docx":
                 doc_type = "Word Document"
@@ -270,6 +278,13 @@ class DocumentParserService:
                 except Exception as e:
                     logger.error(f"Error reading TXT file {temp_input_path}: {e}")
 
+        # Normalize all extracted OCR texts to Unicode NFC
+        for p in paragraphs:
+            if p.get("block_type") == "table" and p.get("table_grid"):
+                p["table_grid"] = [[unicodedata.normalize('NFC', str(c)) for c in row] for row in p["table_grid"]]
+            if "text" in p and p["text"]:
+                p["text"] = unicodedata.normalize('NFC', p["text"])
+
         # Fallback if no text extracted
         if not paragraphs:
             paragraphs = [{
@@ -283,6 +298,13 @@ class DocumentParserService:
         enable_llm_correction = getattr(settings, "ENABLE_LLM_OCR_CORRECTION", True)
         if enable_llm_correction and paragraphs and llm_service.is_available():
             try:
+                from backend.services.translation_service import clean_ocr_text
+                for p in paragraphs:
+                    if p.get("block_type") == "table" and p.get("table_grid"):
+                        p["table_grid"] = [[clean_ocr_text(str(c)) for c in row] for row in p["table_grid"]]
+                    elif "text" in p:
+                        p["text"] = clean_ocr_text(p["text"])
+                        
                 logger.info(f"Doc {doc_id}: Running post-OCR LLM text correction on {len(paragraphs)} paragraphs...")
                 paragraphs = llm_service.correct_ocr_paragraphs_with_llm(paragraphs)
             except Exception as e:
@@ -391,9 +413,11 @@ class DocumentParserService:
         full_translated_text_list = []
 
         if paragraphs:
-            max_workers = min(10, max(1, len(paragraphs)))
-            with ThreadPoolExecutor(max_workers=max_workers) as executor:
-                processed_items = list(executor.map(_process_single_para, paragraphs))
+            # Process sequentially to strictly avoid Google Translate rate limit (5 req/sec)
+            processed_items = []
+            for para in paragraphs:
+                processed_items.append(_process_single_para(para))
+                time.sleep(0.25)  # 250ms delay to stay well under 5 req/sec
 
             for p, orig_txt, trans_txt, p_lang in processed_items:
                 detected_languages.append(p_lang)

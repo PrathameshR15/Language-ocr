@@ -194,6 +194,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <a href="/api/v1/download/translated/${doc.id}?format=pdf" target="_blank" class="btn-quick-dl btn-quick-pdf" onclick="event.stopPropagation();">
                         📄 PDF
                     </a>
+                    <a href="/api/v1/download/translated/${doc.id}?format=docx" target="_blank" class="btn-quick-dl btn-quick-pdf" style="color: #2b6cb0; border-color: rgba(43, 108, 176, 0.4);" onclick="event.stopPropagation();">
+                        📝 DOCX
+                    </a>
                 </div>
             </div>
             `;
@@ -473,9 +476,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!docId) return;
         const previewUrl = `/api/v1/preview/pdf/${docId}`;
         const downloadUrl = `/api/v1/download/translated/${docId}?format=pdf`;
+        const downloadDocxUrl = `/api/v1/download/translated/${docId}?format=docx`;
 
         if (pdfModalNewTabBtn) pdfModalNewTabBtn.href = previewUrl;
         if (pdfModalDownloadBtn) pdfModalDownloadBtn.href = downloadUrl;
+        
+        const docxBtn = document.getElementById('pdfModalDownloadDocxBtn');
+        if (docxBtn) docxBtn.href = downloadDocxUrl;
 
         if (currentDocData && currentDocData.filename) {
             if (pdfModalTitle) pdfModalTitle.innerText = `Full Preview: ${currentDocData.filename}`;

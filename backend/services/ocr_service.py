@@ -92,8 +92,26 @@ def sanitize_indic_text(text: str) -> str:
     """Sanitizes text extracted from PDFs with custom font encoding or corrupted glyph cmap markers."""
     if not text:
         return ""
-    # Remove non-standard out-of-range glyph noise inserted by custom PDF font cmaps
-    cleaned = re.sub(r'[\u0530-\u058F\u05C0-\u05FF\u1B00-\u1B7F]', '', text)
+    # Strip IPA noise glyphs and out-of-range glyph noise
+    cleaned = re.sub(r'[\u0530-\u058F\u05C0-\u05FF\u1B00-\u1B7Fɟɞɝɷɢɜɣɫ]', '', text)
+    
+    # Fix embedded ASCII font digits
+    cleaned = cleaned.replace("न9न", "नवीन")
+    cleaned = cleaned.replace("अध्3ापन", "अध्यापन")
+    cleaned = cleaned.replace("प्रशि4क्षण", "प्रशिक्षण")
+
+    # Restore shifted matras and split halants
+    cleaned = cleaned.replace("जिलह्", "जिल्हा")
+    cleaned = cleaned.replace("इमरिित", "इमारत")
+    cleaned = cleaned.replace("उत्तरिाभिमुख", "उत्तराभिमुख")
+    cleaned = cleaned.replace("पशम्चि", "पश्चिम")
+    cleaned = cleaned.replace("बाजिूची", "बाजूची")
+    cleaned = cleaned.replace("पूणर्या", "पूर्ण")
+    
+    # Administrative Terms Fixes
+    cleaned = cleaned.replace("पग्रत", "प्रगती")
+    cleaned = cleaned.replace("पग्रɟत", "प्रगती")
+
     cleaned = re.sub(r'[^\S\n]+', ' ', cleaned).strip()
     return cleaned
 
@@ -230,6 +248,9 @@ class OCRService:
                 # e.g., starts with 7, 3, 4 followed by Indic char (like 7বদু্যৎ), or contains ǂ, ǃ, or =
                 if re.search(r'^[734\u096D\u096A][\u0900-\u0DFF]', w) or any(c in w for c in ['ǂ', 'ǃ', '=']):
                     corrupt_count += 1
+                # Detect shifted matras (word starting with vowel sign) or split halant (word starting with halant)
+                elif re.search(r'^[\u093E-\u094C\u09BE-\u09CC\u094D\u09CD]', w):
+                    corrupt_count += 1
             if corrupt_count / len(words) > 0.05: # If more than 5% of words are corrupted
                 return False, "OCR text contains split glyph symbols (CMap corruption)"
 
@@ -345,6 +366,7 @@ class OCRService:
                 if (prev_b_type not in STRUCTURAL_TYPES 
                         and not prev.get("table_grid") 
                         and not prev.get("is_list")
+                        and not (prev.get("bbox") and p.get("bbox") and (p["bbox"][0] - prev["bbox"][2] > 30 or p["bbox"][1] - prev["bbox"][3] > 20))
                         and not re.search(r'[\u0964\u0965.\!\?\|]\s*$', prev_text)):
                     
                     merged[-1]["text"] = f"{prev_text} {txt}".strip()

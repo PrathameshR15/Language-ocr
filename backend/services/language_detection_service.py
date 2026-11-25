@@ -7,6 +7,7 @@ from typing import Dict, Tuple, Optional, Any
 from backend.utils.logger import logger
 
 try:
+    # pyrefly: ignore [missing-import]
     import fasttext
     # Silence fasttext warning logs
     fasttext.FastText.eprint = lambda x: None

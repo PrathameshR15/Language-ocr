@@ -19,7 +19,7 @@ class Settings(BaseModel):
     APP_NAME: str = os.getenv("APP_NAME", "AI Multilingual Document Translation & Intelligence System")
     DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "yes")
     HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
+    PORT: int = int(os.getenv("PORT", "8001"))
     
     if os.getenv("RENDER", "0") == "1":
         UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "/data/uploads")
@@ -49,11 +49,16 @@ class Settings(BaseModel):
         shutil.which("tesseract") or (r"C:\Program Files\Tesseract-OCR\tesseract.exe" if os.name == 'nt' else "tesseract")
     )
     
-    TESSERACT_DATA_DIR: str = os.getenv("TESSERACT_DATA_DIR", r"./tessdata")
+    TESSERACT_DATA_DIR: str = os.getenv(
+        "TESSERACT_DATA_DIR", 
+        r"C:\Program Files\Tesseract-OCR\tessdata" if os.name == 'nt' and os.path.exists(r"C:\Program Files\Tesseract-OCR\tessdata") else r"./tessdata"
+    )
     
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     ENABLE_OPENAI_VISION: bool = os.getenv("ENABLE_OPENAI_VISION", "False").lower() in ("true", "1", "yes")
     OPENAI_VISION_MODEL: str = os.getenv("OPENAI_VISION_MODEL", "gpt-4o-mini")
+    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+    OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
     QUALITY_PASS_THRESHOLD: int = int(os.getenv("QUALITY_PASS_THRESHOLD", "75"))
     QUALITY_WARN_THRESHOLD: int = int(os.getenv("QUALITY_WARN_THRESHOLD", "50"))
     QUALITY_FAIL_THRESHOLD: int = int(os.getenv("QUALITY_FAIL_THRESHOLD", "25"))

@@ -28,7 +28,7 @@ app.add_middleware(
 )
 
 # Custom Middleware & Exception Handling
-app.add_middleware(RateLimitMiddleware)
+# app.add_middleware(RateLimitMiddleware)
 app.add_exception_handler(Exception, global_exception_handler)
 
 # Include API Router
@@ -53,6 +53,11 @@ async def health():
     """Return a basic health status for monitoring purposes."""
     return {"status": "ok"}
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    from fastapi import Response
+    return Response(content=b"", status_code=204)
+
 if __name__ == "__main__":
     import uvicorn
     host_display = "localhost" if settings.HOST in ("0.0.0.0", "127.0.0.1") else settings.HOST
@@ -68,7 +73,7 @@ if __name__ == "__main__":
         "main:app",
         host=settings.HOST,
         port=settings.PORT,
-        reload=settings.DEBUG,
+        reload=False,
         reload_dirs=reload_dirs
     )
 

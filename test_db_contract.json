@@ -1,0 +1,413 @@
+[
+  {
+    "paragraph": 9,
+    "page": 1,
+    "text": "| পথ্রম িপক ্ষ(সবো প্রদোনকোরী): ইনোভেশন টেকনোলজসি লমটেড লভেল-৫, সফটেওয়্যোর টেকনোলজি পোকর্ক, ঢোকো ইমইল: contact@innovationtech.bd | দ্বিতীয় পক ্ষ(গ্রোহক): পো্রইম লজিস্টিকস সলউশনস হোউজি-১২, রোড-০৪, ধোনমণ্ডি, ঢোকো ইমইল: info@primelogistics.com |\n| --- | --- |",
+    "table_grid": [
+      [
+        "পথ্রম িপক ্ষ(সবো প্রদোনকোরী): ইনোভেশন টেকনোলজসি লমটেড লভেল-৫, সফটেওয়্যোর টেকনোলজি পোকর্ক, ঢোকো ইমইল: contact@innovationtech.bd",
+        "দ্বিতীয় পক ্ষ(গ্রোহক): পো্রইম লজিস্টিকস সলউশনস হোউজি-১২, রোড-০৪, ধোনমণ্ডি, ঢোকো ইমইল: info@primelogistics.com"
+      ]
+    ],
+    "table_cell_bboxes": [
+      [
+        [
+          43.13468383789063,
+          181.80376892089845,
+          297.63780721028644,
+          255.987841796875
+        ],
+        [
+          297.63780721028644,
+          181.80376892089845,
+          552.6209204101563,
+          255.987841796875
+        ]
+      ]
+    ],
+    "confidence": 1.0,
+    "bbox": [
+      43.13468383789063,
+      181.80376892089845,
+      552.6209204101563,
+      255.987841796875
+    ],
+    "block_type": "table",
+    "alignment": "center",
+    "bold": false,
+    "font_size": 10,
+    "page_width": 595.2755737304688,
+    "page_height": 841.8897705078125,
+    "source": "digital",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_table_grid": [
+      [
+        "Pathroom Pikkh (Sabo Prodonkori): Innovation Technology Limited, Level 5, Software Technology Park, Dhaka. Email: contact@innovationtech.bd",
+        "Second Party (Customer): Prime Logistics Solutions, House 12, Road 4, Dhanmondi, Dhaka. Email: info@primelogistics.com"
+      ]
+    ],
+    "translated_text": "| Pathroom Pikkh (Sabo Prodonkori): Innovation Technology Limited, Level 5, Software Technology Park, Dhaka. Email: contact@innovationtech.bd | Second Party (Customer): Prime Logistics Solutions, House 12, Road 4, Dhanmondi, Dhaka. Email: info@primelogistics.com |\n| --- | --- |",
+    "translated_table_markdown": "| Pathroom Pikkh (Sabo Prodonkori): Innovation Technology Limited, Level 5, Software Technology Park, Dhaka. Email: contact@innovationtech.bd | Second Party (Customer): Prime Logistics Solutions, House 12, Road 4, Dhanmondi, Dhaka. Email: info@primelogistics.com |\n| --- | --- |",
+    "id": "f4dddae2_p1",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 16,
+    "page": 1,
+    "text": "| ধাপ | ববরণ | পরশাধর সমেয় | পরমাণ (টাকা) |\n| --- | --- | --- | --- |\n| ১. অগ্রিম | সফটেওয়্যোর আকর্কটেকচোর ও ডজিোইন অনু মোদন | ১৫ অকো্টবর, ২০২৬ | ১,৫০,০০০/- |\n| ২. মধ্যবতর্তী | কোর মডউল ডভেলপমন ্টও বটোে টেস্টিং | ১৫ ডসম্বর, ২০২৬ | ২,০০,০০০/- |\n| ৩. চূড়োন্ত | সোভর্কেোর ডপ্লয়মন্ট ও চূড়োন্ত হস্তোন্তরণ | ১৫ জিোনুয়োর, ২০২৭ | ১,৫০,০০০/- |",
+    "table_grid": [
+      [
+        "ধাপ",
+        "ববরণ",
+        "পরশাধর সমেয়",
+        "পরমাণ (টাকা)"
+      ],
+      [
+        "১. অগ্রিম",
+        "সফটেওয়্যোর আকর্কটেকচোর ও ডজিোইন অনু মোদন",
+        "১৫ অকো্টবর, ২০২৬",
+        "১,৫০,০০০/-"
+      ],
+      [
+        "২. মধ্যবতর্তী",
+        "কোর মডউল ডভেলপমন ্টও বটোে টেস্টিং",
+        "১৫ ডসম্বর, ২০২৬",
+        "২,০০,০০০/-"
+      ],
+      [
+        "৩. চূড়োন্ত",
+        "সোভর্কেোর ডপ্লয়মন্ট ও চূড়োন্ত হস্তোন্তরণ",
+        "১৫ জিোনুয়োর, ২০২৭",
+        "১,৫০,০০০/-"
+      ]
+    ],
+    "table_cell_bboxes": [
+      [
+        [
+          43.13468383789063,
+          404.3623860677083,
+          110.80168151855469,
+          431.5540466308594
+        ],
+        [
+          110.80168151855469,
+          404.3623860677083,
+          348.67205810546875,
+          431.5540466308594
+        ],
+        [
+          348.67205810546875,
+          404.3623860677083,
+          459.2374267578125,
+          431.5540466308594
+        ],
+        [
+          459.2374267578125,
+          404.3623860677083,
+          552.6209204101563,
+          431.5540466308594
+        ]
+      ],
+      [
+        [
+          43.13468383789063,
+          431.5540466308594,
+          110.80168151855469,
+          458.70404052734375
+        ],
+        [
+          110.80168151855469,
+          431.5540466308594,
+          348.67205810546875,
+          458.70404052734375
+        ],
+        [
+          348.67205810546875,
+          431.5540466308594,
+          459.2374267578125,
+          458.70404052734375
+        ],
+        [
+          459.2374267578125,
+          431.5540466308594,
+          552.6209204101563,
+          458.70404052734375
+        ]
+      ],
+      [
+        [
+          43.13468383789063,
+          458.70404052734375,
+          110.80168151855469,
+          485.85406494140625
+        ],
+        [
+          110.80168151855469,
+          458.70404052734375,
+          348.67205810546875,
+          485.85406494140625
+        ],
+        [
+          348.67205810546875,
+          458.70404052734375,
+          459.2374267578125,
+          485.85406494140625
+        ],
+        [
+          459.2374267578125,
+          458.70404052734375,
+          552.6209204101563,
+          485.85406494140625
+        ]
+      ],
+      [
+        [
+          43.13468383789063,
+          485.85406494140625,
+          110.80168151855469,
+          513.0790893554688
+        ],
+        [
+          110.80168151855469,
+          485.85406494140625,
+          348.67205810546875,
+          513.0790893554688
+        ],
+        [
+          348.67205810546875,
+          485.85406494140625,
+          459.2374267578125,
+          513.0790893554688
+        ],
+        [
+          459.2374267578125,
+          485.85406494140625,
+          552.6209204101563,
+          513.0790893554688
+        ]
+      ]
+    ],
+    "confidence": 1.0,
+    "bbox": [
+      43.13468383789063,
+      404.3623860677083,
+      552.6209204101563,
+      513.0790893554688
+    ],
+    "block_type": "table",
+    "alignment": "center",
+    "bold": false,
+    "font_size": 10,
+    "page_width": 595.2755737304688,
+    "page_height": 841.8897705078125,
+    "source": "digital",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_table_grid": [
+      [
+        "Step",
+        "Boboron",
+        "Parashadhar period",
+        "Atomic Money"
+      ],
+      [
+        "1. Advance",
+        "Software Architecture and Design Principles",
+        "15 October 2026",
+        "1,50,000/-"
+      ],
+      [
+        "2. Madhyabarti",
+        "Core Module Development and Testing",
+        "15 December 2026",
+        "2,00,000/-"
+      ],
+      [
+        "3. The text \"\" translates to \"The Summit\" in English.",
+        "Deployment and Final Handover of Sovereignty",
+        "15 January 2027",
+        "1,50,000/-"
+      ]
+    ],
+    "translated_text": "| Step | Boboron | Parashadhar period | Atomic Money |\n| --- | --- | --- | --- |\n| 1. Advance | Software Architecture and Design Principles | 15 October 2026 | 1,50,000/- |\n| 2. Madhyabarti | Core Module Development and Testing | 15 December 2026 | 2,00,000/- |\n| 3. The text \"\" translates to \"The Summit\" in English. | Deployment and Final Handover of Sovereignty | 15 January 2027 | 1,50,000/- |",
+    "translated_table_markdown": "| Step | Boboron | Parashadhar period | Atomic Money |\n| --- | --- | --- | --- |\n| 1. Advance | Software Architecture and Design Principles | 15 October 2026 | 1,50,000/- |\n| 2. Madhyabarti | Core Module Development and Testing | 15 December 2026 | 2,00,000/- |\n| 3. The text \"\" translates to \"The Summit\" in English. | Deployment and Final Handover of Sovereignty | 15 January 2027 | 1,50,000/- |",
+    "id": "f4dddae2_p2",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 1,
+    "page": 1,
+    "text": "ইনোভেশন টেকনোলজিস লিমিটেড",
+    "confidence": 0.68,
+    "bbox": [
+      173.1615064167323,
+      41.04212631225586,
+      422.1140673137365,
+      66.29881942749023
+    ],
+    "block_type": "title",
+    "alignment": "center",
+    "bold": true,
+    "font_size": 14,
+    "is_list": false,
+    "list_prefix": "",
+    "page_width": 1131,
+    "page_height": 1600,
+    "ocr_raw_text": "ইনোভেশন টেকনোলজিস লিমিটেড",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_text": "Innovation Technologies Limited",
+    "id": "f4dddae2_p3",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 2,
+    "page": 1,
+    "text": "দ্বিপাক্ষিক সেবা চুক্তি ও চুক্তিপত্র",
+    "confidence": 0.47,
+    "bbox": [
+      217.89928163078167,
+      72.61299270629883,
+      376.849965332463,
+      89.45078811645507
+    ],
+    "block_type": "title",
+    "alignment": "center",
+    "bold": true,
+    "font_size": 14,
+    "is_list": false,
+    "list_prefix": "",
+    "page_width": 1131,
+    "page_height": 1600,
+    "ocr_raw_text": "দ্বিপাক্ষিক সেবা চুক্তি ও চুক্তিপত্র",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_text": "Bilateral Service Agreement and Contract",
+    "id": "f4dddae2_p4",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 3,
+    "page": 1,
+    "text": "কার্যকর তারিখ: ০১ অক্টোবর ২০২৬",
+    "confidence": 0.63,
+    "bbox": [
+      250.5315411986765,
+      121.02165451049805,
+      386.32384714249696,
+      134.70236328125
+    ],
+    "block_type": "title",
+    "alignment": "center",
+    "bold": true,
+    "font_size": 14,
+    "is_list": false,
+    "list_prefix": "",
+    "page_width": 1131,
+    "page_height": 1600,
+    "ocr_raw_text": "কার্যকর তারিখ: ০১ অক্টোবর ২০২৬",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_text": "Effective Date: October 1, 2026",
+    "id": "f4dddae2_p5",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 4,
+    "page": 1,
+    "text": "চুক্তি নম্বর: ITL-2026-CTR-884 মেয়াদকাল: ১২ মাস চুক্তিভুক্ত পক্ষসমূহ",
+    "confidence": 0.61,
+    "bbox": [
+      52.632676722411034,
+      123.12637893676758,
+      542.6428970080577,
+      174.6921273803711
+    ],
+    "block_type": "paragraph",
+    "alignment": "left",
+    "bold": false,
+    "font_size": 10,
+    "is_list": false,
+    "list_prefix": "",
+    "page_width": 1131,
+    "page_height": 1600,
+    "ocr_raw_text": "চুক্তি নম্বর: ITL-2026-CTR-884 মেয়াদকাল: ১২ মাস চুক্তিভুক্ত পক্ষসমূহ",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_text": "Contract Number: ITL-2026-CTR-884 Duration: 12 months Contracting Parties",
+    "id": "f4dddae2_p6",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 5,
+    "page": 1,
+    "text": "| ২. সেবার পরিধি ও শর্তাবলী প্রথম পক্ষ দ্বিতীয় পক্ষকে কাস্টম ক্লাউড ইআরপি (ERP) সফটওয়্যার উন্নয়ন ও রক্ষণাবেক্ষণ সেবা প্রদান করবে | সফটওয়্যারের ডেটা সিকিউরিটি, ব্যাকআপ এবং ২৪ ৭ সার্ভার মনিটরিং প্রথম পক্ষের দায়িত্বে থাকবে | দ্বিতীয় পক্ষ নির্ধারিত সময়সূচী অনুযায়ী চুক্তিভিত্তিক অর্থ পরিশোধ করতে বাধ্য থাকিবে | যেকোনো কারিগরি ত্রুটি বা রিকোয়েস্ট রিপোর্ট করার ২৪ ঘণ্টার মধ্যে প্রথম পক্ষ সমাধান নিশ্চিত করবে | ৩. মূল্য নির্ধারণ ও পরিশোধের সময়সূচী |\n| --- | --- | --- | --- | --- |\n| ৪. গোপনীয়তা ও স্বত্বাধিকার এই চুক্তির আওতায শেয়ার করা সমস্ত বাণিজ্যিক ও প্রযুক্তিগত তথ্য সম্পূর্ণ গোপন থাকবে | উভয় পক্ষ সম্মতি প্রকাশ করছে যে চুক্তির শর্ত ভঙ্গ করলে আইনানুগ ব্যবস্থা গ্রহণ করা যাবে |  |  |  |",
+    "block_type": "table",
+    "table_grid": [
+      [
+        "২. সেবার পরিধি ও শর্তাবলী প্রথম পক্ষ দ্বিতীয় পক্ষকে কাস্টম ক্লাউড ইআরপি (ERP) সফটওয়্যার উন্নয়ন ও রক্ষণাবেক্ষণ সেবা প্রদান করবে",
+        "সফটওয়্যারের ডেটা সিকিউরিটি, ব্যাকআপ এবং ২৪ ৭ সার্ভার মনিটরিং প্রথম পক্ষের দায়িত্বে থাকবে",
+        "দ্বিতীয় পক্ষ নির্ধারিত সময়সূচী অনুযায়ী চুক্তিভিত্তিক অর্থ পরিশোধ করতে বাধ্য থাকিবে",
+        "যেকোনো কারিগরি ত্রুটি বা রিকোয়েস্ট রিপোর্ট করার ২৪ ঘণ্টার মধ্যে প্রথম পক্ষ সমাধান নিশ্চিত করবে",
+        "৩. মূল্য নির্ধারণ ও পরিশোধের সময়সূচী"
+      ],
+      [
+        "৪. গোপনীয়তা ও স্বত্বাধিকার এই চুক্তির আওতায শেয়ার করা সমস্ত বাণিজ্যিক ও প্রযুক্তিগত তথ্য সম্পূর্ণ গোপন থাকবে",
+        "উভয় পক্ষ সম্মতি প্রকাশ করছে যে চুক্তির শর্ত ভঙ্গ করলে আইনানুগ ব্যবস্থা গ্রহণ করা যাবে",
+        "",
+        "",
+        ""
+      ]
+    ],
+    "confidence": 0.99,
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_table_grid": [
+      [
+        "2. Scope and Terms of Service The first party will provide the second party with customized cloud ERP (Enterprise Resource Planning) software development and maintenance services.",
+        "The data security of the software, backups, and server monitoring will be the sole responsibility of the first party.",
+        "The second party shall be obligated to make the contractual payment in accordance with the specified schedule.",
+        "The first party will ensure resolution within 24 hours of reporting any technical error or request.",
+        "3. Pricing and Payment Schedule"
+      ],
+      [
+        "4. Confidentiality and Ownership Under this agreement, all commercial and technical information shared shall remain completely confidential.",
+        "Both parties agree that legal action may be taken in the event of a breach of the terms of the contract.",
+        "",
+        "",
+        ""
+      ]
+    ],
+    "translated_text": "| 2. Scope and Terms of Service The first party will provide the second party with customized cloud ERP (Enterprise Resource Planning) software development and maintenance services. | The data security of the software, backups, and server monitoring will be the sole responsibility of the first party. | The second party shall be obligated to make the contractual payment in accordance with the specified schedule. | The first party will ensure resolution within 24 hours of reporting any technical error or request. | 3. Pricing and Payment Schedule |\n| --- | --- | --- | --- | --- |\n| 4. Confidentiality and Ownership Under this agreement, all commercial and technical information shared shall remain completely confidential. | Both parties agree that legal action may be taken in the event of a breach of the terms of the contract. |  |  |  |",
+    "translated_table_markdown": "| 2. Scope and Terms of Service The first party will provide the second party with customized cloud ERP (Enterprise Resource Planning) software development and maintenance services. | The data security of the software, backups, and server monitoring will be the sole responsibility of the first party. | The second party shall be obligated to make the contractual payment in accordance with the specified schedule. | The first party will ensure resolution within 24 hours of reporting any technical error or request. | 3. Pricing and Payment Schedule |\n| --- | --- | --- | --- | --- |\n| 4. Confidentiality and Ownership Under this agreement, all commercial and technical information shared shall remain completely confidential. | Both parties agree that legal action may be taken in the event of a breach of the terms of the contract. |  |  |  |",
+    "id": "f4dddae2_p7",
+    "document_id": "f4dddae2"
+  },
+  {
+    "paragraph": 6,
+    "page": 1,
+    "text": "দ্বিতীয় পক্ষের স্বাক্ষর প্রথম পক্ষের স্বাক্ষর প্রধান নির্বাহী কর্মকর্তা; প্রাইম লজিস্টিকস ব্যবস্থাপনা পরিচালক; ইনোভেশন টেক এটি একটি প্রাতিষ্ঠানিক ডিজিটাল চুক্তিপত্র কপিরাইট @ ২০২৬ ইনোভেশন টেকনোলজিস লিমিটেড পৃষ্ঠা এর ১",
+    "confidence": 0.77,
+    "bbox": [
+      108.42331404816673,
+      615.6318946838379,
+      493.16818088899134,
+      687.1925251770019
+    ],
+    "block_type": "paragraph",
+    "alignment": "right",
+    "bold": false,
+    "font_size": 10,
+    "is_list": false,
+    "list_prefix": "",
+    "page_width": 1131,
+    "page_height": 1600,
+    "ocr_raw_text": "দ্বিতীয় পক্ষের স্বাক্ষর প্রথম পক্ষের স্বাক্ষর প্রধান নির্বাহী কর্মকর্তা; প্রাইম লজিস্টিকস ব্যবস্থাপনা পরিচালক; ইনলোভেশল টেক এটি একটি প্রাতিষ্ঠানিক ডিজিটাল চুক্তিপত্র কপিরাইট @ ২০২৬ ইনোভেশন টেকনোলজিস লিমিটেড পৃষ্ঠা এর ১",
+    "language": "Bengali",
+    "language_confidence": 0.98,
+    "translated_text": "Second Party's Signature First Party's Signature Chief Executive Officer; Prime Logistics Managing Director; Innovation Tech This is an institutional digital contract. Copyright © 2026 Innovation Technologies Limited Page 1",
+    "id": "f4dddae2_p8",
+    "document_id": "f4dddae2"
+  }
+]

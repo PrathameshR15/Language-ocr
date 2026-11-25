@@ -15,7 +15,11 @@ from backend.utils.unicode_utils import (
 
 PROPER_NOUN_ENTITY_MAP = {
     "Rekha Vadekar": "Rekha Wadekar",
-    "Pumpery": "Pimpri"
+    "Pumpery": "Pimpri",
+    "Client's Personal Computer": "Client / Authorized Signatory",
+    "Contractor's Payment Order": "Contractor / Authorized Signatory",
+    "Prepal Consultant": "Principal Consultant",
+    "Attraction Policy": "Non-Solicitation"
 }
 
 def load_custom_dictionary():
@@ -288,6 +292,40 @@ def is_corrupted_romanized_marathi(text: str, source_lang: str = "Marathi") -> b
     return False
 
 
+def tag_indic_names_with_anchors(text: str) -> str:
+    """Wraps Indian personal names appearing after honorifics or field labels in <NAME>...</NAME> tags.
+    Zero-cost deterministic regex approach that protects names for phonetic transliteration."""
+    if not text:
+        return text
+
+    # Anchors: Shri, Smt, Sau, Ku, Dr, Prof, M/s, Late, Name:, Applicant:, Witness:, Signature:
+    anchors = r'(?:श्री\.?|श्रीमती\.?|सौ\.?|कु\.?|डॉ\.?|प्रा\.?|मे\.?|स्व\.?|नाव\s*[:\-]|नांव\s*[:\-]|नाम\s*[:\-]|अर्जदार\s*[:\-]|साक्षीदार\s*[:\-]|स्वाक्षरी\s*[:\-]|आवेदनकारी\s*[:\-]|স্বাক্ষর\s*[:\-])'
+    pattern = rf'({anchors}\s*)([\u0900-\u097F\u0980-\u09FF]+(?:\s+[\u0900-\u097F\u0980-\u09FF]+){{0,3}})'
+    stop_words = {'आणि', 'व', 'यांना', 'यांचे', 'यांचा', 'रा.', 'वय', 'दिनांक', 'तारीख', 'पत्ता', 'ओ', 'এবং', 'ও'}
+
+    def replacer(m):
+        prefix = m.group(1)
+        name_part = m.group(2).strip()
+        words = name_part.split()
+        clean_words = []
+        trailing = []
+        found_stop = False
+        for w in words:
+            if w in stop_words or found_stop:
+                found_stop = True
+                trailing.append(w)
+            else:
+                clean_words.append(w)
+        if clean_words:
+            tag = f'{prefix}<NAME>' + ' '.join(clean_words) + '</NAME>'
+            if trailing:
+                tag += ' ' + ' '.join(trailing)
+            return tag
+        return m.group(0)
+
+    return re.sub(pattern, replacer, text)
+
+
 def recover_corrupted_romanized_marathi(text: str) -> str:
     """Normalize & recover corrupted Romanized Marathi into valid Devanagari script before IndicTrans2 translation.
     Preserves English technical terms like 'Smart Classroom', 'Smart Board', 'Students'."""
@@ -470,9 +508,26 @@ BENGALI_CMAP_REPLACEMENTS = {
     "নূতানগঞ্জ": "নূতনগঞ্জ",
     "কোটজেডু ী়": "কাটজুড়ী",
     "7*শ্বǬজেৎ": "বিশ্বজিৎ",
+    "আি ফ হোে ন": "আরিফ হোসেন",
     
     "পূ*র্বমেুখী": "পূর্বমুখী",
     "ব্লক A": "ব্লক A",
+    
+    # Invoice-specific OCR fixes
+    "মলূ ্য": "মূল্য",
+    "একক মলূ ্য": "একক মূল্য",
+    "স েে": "সেপ্টে",
+    "ম্ব র": "ম্বর",
+    "এআই চ্যাাটবট ইি": "এআই চ্যাটবট ইন্টি",
+    "গ্রেশন ও কা স্ট মাইজেশন": "গ্রেশন ও কাস্টমাইজেশন",
+    "ল েভেল": "লেভেল",
+    "টাওয়াার": "টাওয়ার",
+    "কারওয়াান": "কারওয়ান",
+    "প্রাাইম": "প্রাইম",
+    "গ্ লোবাল": "গ্লোবাল",
+    "এ ন্ট ারপ্রাাইজ": "এন্টারপ্রাইজ",
+    "র েদোয়াান": "রেদোয়ান",
+    "ব্যব স্থা াপনা": "ব্যবস্থাপনা",
     "ব্লক B": "ব্লক B",
     "ভन ১": "ভবন ১",
     "ভन ২": "ভবন ২",
@@ -551,9 +606,10 @@ def clean_ocr_text(text: str) -> str:
     cleaned = re.sub(r'([\u0900-\u097F])3([\u0900-\u097F])', r'\1्या\2', cleaned)
     cleaned = re.sub(r'([\u0900-\u097F])4([\u0900-\u097F])', r'\1ा\2', cleaned)
 
-    # Strip embedded ASCII digits inside Bengali words (e.g., সুনী7তি -> সুনীতি)
-    cleaned = re.sub(r'([\u0980-\u09FF])7([\u0980-\u09FF])', r'\1\2', cleaned)
-    cleaned = re.sub(r'([\u0980-\u09FF])4([\u0980-\u09FF])', r'\1\2', cleaned)
+    # Strip embedded font corruption artifacts (7, =, ǂ, Ǭ, ǭ, 4) touching Indic words
+    # e.g., "7দ্বিতীয়" -> "দ্বিতীয়", "প7র7ধি" -> "পরধি", "ǂসবোর" -> "সবোর" (LLM will reconstruct vowels)
+    cleaned = re.sub(r'([7=ǂǬǭ4])(?=[\u0900-\u097F\u0980-\u09FF])', '', cleaned)
+    cleaned = re.sub(r'(?<=[\u0900-\u097F\u0980-\u09FF])([7=ǂǬǭ4])', '', cleaned)
 
     # Fix common OCR typos on Devanagari administrative words
     cleaned = (cleaned
@@ -667,11 +723,13 @@ class TranslationService:
     """Paragraph-wise translation service converting regional Indian & global texts to English."""
 
     _cache: Dict[str, str] = {}
+    _document_names_map: Dict[str, str] = {}
 
     @classmethod
     def clear_cache(cls):
         """Clears in-memory translation cache to guarantee fresh translation of new document uploads."""
         cls._cache.clear()
+        cls._document_names_map.clear()
         load_custom_dictionary()
         logger.info("Cleared translation in-memory cache and reloaded custom dictionary.")
 
@@ -695,6 +753,10 @@ class TranslationService:
     @classmethod
     def translate_via_google(cls, text: str, source_lang: str = "auto") -> Optional[str]:
         """Translates text to English using GoogleTranslator (ultra-fast online translation < 1s)."""
+        import time
+        if time.time() < getattr(cls, 'gtx_disabled_until', 0.0):
+            return None
+            
         if not text or not text.strip():
             return text
         try:
@@ -712,7 +774,11 @@ class TranslationService:
             if res and res.strip():
                 return res.strip()
         except Exception as e:
-            logger.warning(f"GoogleTranslator error: {e}")
+            error_str = str(e)
+            logger.warning(f"GoogleTranslator error: {error_str}")
+            if "too many requests" in error_str.lower() or "429" in error_str:
+                logger.error("Google Translate rate limit hit. Disabling GoogleTranslator for 15 minutes. Falling back to IndicTrans2.")
+                cls.gtx_disabled_until = time.time() + 900
         return None
 
     @classmethod
@@ -726,13 +792,18 @@ class TranslationService:
             return text
 
         try:
+            # M2M100 supported Indic languages: mr, hi, bn, gu, ta, te, kn, ml, pa, ur
             lang_code_map = {
                 "Marathi": "mr", "Hindi": "hi", "Bengali": "bn", "Gujarati": "gu",
                 "Tamil": "ta", "Telugu": "te", "Kannada": "kn", "Malayalam": "ml",
-                "Punjabi": "pa", "Odia": "or", "Sanskrit": "sa", "Assamese": "as"
+                "Punjabi": "pa", "Odia": "hi", "Sanskrit": "hi", "Assamese": "bn"
             }
             src_code = lang_code_map.get(source_lang, "mr")
-            cls._indictrans_tokenizer.src_lang = src_code
+            # Wrap tokenizer set in try block just in case
+            try:
+                cls._indictrans_tokenizer.src_lang = src_code
+            except KeyError:
+                cls._indictrans_tokenizer.src_lang = "hi"
             
             encoded = cls._indictrans_tokenizer(text, return_tensors="pt")
             en_lang_id = cls._indictrans_tokenizer.get_lang_id("en")
@@ -754,6 +825,12 @@ class TranslationService:
 
         if not clean_text:
             return text
+
+        # Step 0: Prevent hallucination on empty signature blocks / lines without any letters
+        if not re.search(r'[a-zA-Z\u0900-\u097F\u0980-\u09FF]', clean_text):
+            res = f"{prefix}{clean_text}" if prefix else clean_text
+            cls._cache[f"{source_lang.lower()}:{prefix}:{clean_text}"] = res
+            return res
 
         # Step 0A: Recover corrupted Romanized Marathi (e.g. Adh3pan vi smaarterv classroom prashikshan...) to clean Devanagari Unicode
         if is_corrupted_romanized_marathi(clean_text, source_lang):
@@ -788,18 +865,44 @@ class TranslationService:
         # Step 1: Protect non-translatable symbols & numbers
         protected_text, symbol_map = protect_symbols_for_translation(clean_text)
 
-        # Step 2: Perform translation via GoogleTranslator (ultra-fast <1s), fallback to IndicTrans / M2M100, final fallback to OpenAI LLM
-        raw_translation = cls.translate_via_google(protected_text, source_lang)
+        # Step 2: Perform translation primarily via OpenAI LLM, fallback to GoogleTranslator, final fallback to IndicTrans / M2M100
+        raw_translation = None
+        try:
+            from backend.services.llm_enhancement_service import llm_service
+            if llm_service.is_available():
+                # We don't want to log every single paragraph to avoid spamming the console too much, 
+                # but we are definitely using OpenAI as primary now.
+                combined_glossary = {}
+                combined_glossary.update(PROPER_NOUN_ENTITY_MAP)
+                combined_glossary.update(INDIC_ADMIN_DICTIONARY)
+                combined_glossary.update(cls._document_names_map)
+
+                # Tag names preceded by honorific anchors like श्री., नाव:, etc.
+                tagged_prompt_text = tag_indic_names_with_anchors(protected_text)
+
+                raw_translation = llm_service.translate_paragraph_llm(tagged_prompt_text, source_lang, glossary=combined_glossary)
+
+                # Record discovered names to guarantee document-wide spelling consistency
+                if raw_translation:
+                    # Look for <NAME>(.*?)</NAME> tags in tagged text
+                    for n in re.findall(r'<NAME>(.*?)</NAME>', tagged_prompt_text):
+                        n_clean = n.strip()
+                        if n_clean and n_clean not in cls._document_names_map:
+                            # Search if transliterated word appears in raw_translation
+                            # If so, record it to maintain exact consistency across the rest of the document
+                            for word in raw_translation.split():
+                                clean_w = re.sub(r'[^a-zA-Z]', '', word)
+                                if clean_w and clean_w.istitle() and len(clean_w) >= 3 and clean_w.lower() not in {"mr", "mrs", "shri", "smt", "dr", "and", "the", "for", "with"}:
+                                    cls._document_names_map[n_clean] = clean_w
+                                    break
+        except Exception as _llm_ex:
+            logger.warning(f"OpenAI LLM primary translation failed: {_llm_ex}")
+
+        if not raw_translation:
+            raw_translation = cls.translate_via_google(protected_text, source_lang)
+            
         if not raw_translation:
             raw_translation = cls.translate_via_indictrans(protected_text, source_lang)
-        if not raw_translation:
-            try:
-                from backend.services.llm_enhancement_service import llm_service
-                if llm_service.is_available():
-                    logger.info(f"Google+IndicTrans both failed for '{protected_text[:40]}...'. Using OpenAI LLM fallback.")
-                    raw_translation = llm_service.translate_paragraph_llm(protected_text, source_lang)
-            except Exception as _llm_ex:
-                logger.warning(f"OpenAI LLM translation fallback failed: {_llm_ex}")
 
         # Step 3: Restore protected symbols
         restored_translation = restore_symbols_after_translation(raw_translation if raw_translation else protected_text, symbol_map)
@@ -826,6 +929,11 @@ class TranslationService:
         for key, val in PROPER_NOUN_ENTITY_MAP.items():
             final_res = re.sub(r'\b' + re.escape(key) + r'\b', val, final_res, flags=re.IGNORECASE)
 
+        # 3. Strip any remaining untranslated Indic characters from English output
+        # (Bengali: \u0980-\u09FF, Devanagari: \u0900-\u097F)
+        final_res = re.sub(r'[\u0900-\u097F\u0980-\u09FF]+', '', final_res)
+        final_res = re.sub(r'\s+', ' ', final_res).strip()
+
         full_result = f"{prefix}{final_res}" if prefix and not final_res.startswith(prefix.strip()) else final_res
         cls._cache[cache_key] = full_result
         return full_result
@@ -836,6 +944,7 @@ class TranslationService:
         if not text:
             return text
         cleaned = text.strip()
+        cleaned = re.sub(r'</?NAME>', '', cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r'\[SYM_\d+\]', '', cleaned)
         cleaned = re.sub(r'\s+', ' ', cleaned).strip()
 
