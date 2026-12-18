@@ -1,52 +1,76 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // DOM Elements
+    const refreshIcons = () => {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    };
+
+    // Core Elements
+    const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const uploadProgress = document.getElementById('uploadProgress');
     const progressFill = document.getElementById('progressFill');
     const progressStatus = document.getElementById('progressStatus');
+
     const docList = document.getElementById('docList');
     const docCount = document.getElementById('docCount');
-    const deleteAllDocsBtn = document.getElementById('deleteAllDocsBtn');
-
     const searchInput = document.getElementById('searchInput');
     const langFilter = document.getElementById('langFilter');
-    const stateFilter = document.getElementById('stateFilter');
-    const deptFilter = document.getElementById('deptFilter');
-    const exportExcelBtn = document.getElementById('exportExcelBtn');
 
+    // Viewer Elements
     const viewerPlaceholder = document.getElementById('viewerPlaceholder');
     const viewerContent = document.getElementById('viewerContent');
-    const viewerActions = document.getElementById('viewerActions');
     const viewerTitle = document.getElementById('viewerTitle');
-    const renameHeaderBtn = document.getElementById('renameHeaderBtn');
-    const copyTranslationBtn = document.getElementById('copyTranslationBtn');
-    const deleteDocBtn = document.getElementById('deleteDocBtn');
-    const viewPdfHeaderBtn = document.getElementById('viewPdfHeaderBtn');
+    const viewerLangPair = document.getElementById('viewerLangPair');
+    const viewerFormatBadge = document.getElementById('viewerFormatBadge');
+    const origLangTag = document.getElementById('origLangTag');
 
-    const metaState = document.getElementById('metaState');
-    const metaDept = document.getElementById('metaDept');
-    const metaDocNo = document.getElementById('metaDocNo');
-    const metaDate = document.getElementById('metaDate');
-    const metaConf = document.getElementById('metaConf');
+    const toggleSummaryBtn = document.getElementById('toggleSummaryBtn');
+    const summaryPanel = document.getElementById('summaryPanel');
+    const summaryContent = document.getElementById('summaryContent');
+    const generateSummaryBtn = document.getElementById('generateSummaryBtn');
+    const copySummaryBtn = document.getElementById('copySummaryBtn');
+    const closeSummaryBtn = document.getElementById('closeSummaryBtn');
+
+    const copyTranslationBtn = document.getElementById('copyTranslationBtn');
+    const downloadMenuBtn = document.getElementById('downloadMenuBtn');
+    const downloadMenu = document.getElementById('downloadMenu');
+    const dlOriginalFormatBtn = document.getElementById('dlOriginalFormatBtn');
+    const dlOriginalFormatText = document.getElementById('dlOriginalFormatText');
+    const dlPdfBtn = document.getElementById('dlPdfBtn');
+    const dlDocxBtn = document.getElementById('dlDocxBtn');
+
+    const viewerMoreBtn = document.getElementById('viewerMoreBtn');
+    const viewerMoreMenu = document.getElementById('viewerMoreMenu');
+    const renameHeaderBtn = document.getElementById('renameHeaderBtn');
+    const deleteDocBtn = document.getElementById('deleteDocBtn');
 
     const comparisonGrid = document.getElementById('comparisonGrid');
     const originalTextPanel = document.getElementById('originalTextPanel');
     const translatedTextPanel = document.getElementById('translatedTextPanel');
-    const jsonViewer = document.getElementById('jsonViewer');
-
-    const viewPdfCalloutBtn = document.getElementById('viewPdfCalloutBtn');
 
     // PDF Preview Elements
     const pdfPreviewContainer = document.getElementById('pdfPreviewContainer');
     const pdfPreviewTitle = document.getElementById('pdfPreviewTitle');
-    const pdfPreviewSub = document.getElementById('pdfPreviewSub');
     const pdfFullscreenBtn = document.getElementById('pdfFullscreenBtn');
     const pdfOpenNewTabBtn = document.getElementById('pdfOpenNewTabBtn');
-    const pdfDownloadDirectBtn = document.getElementById('pdfDownloadDirectBtn');
     const pdfFrame = document.getElementById('pdfFrame');
     const pdfLoader = document.getElementById('pdfLoader');
 
-    // Fullscreen PDF Modal Elements
+    // Modals
+    const renameModal = document.getElementById('renameModal');
+    const renameInput = document.getElementById('renameInput');
+    const saveRenameBtn = document.getElementById('saveRenameBtn');
+    const cancelRenameBtn = document.getElementById('cancelRenameBtn');
+    const closeRenameModal = document.getElementById('closeRenameModal');
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsModal = document.getElementById('closeSettingsModal');
+    const doneSettingsBtn = document.getElementById('doneSettingsBtn');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+    const deleteAllDocsBtn = document.getElementById('deleteAllDocsBtn');
+
     const pdfModal = document.getElementById('pdfModal');
     const pdfModalTitle = document.getElementById('pdfModalTitle');
     const pdfModalFrame = document.getElementById('pdfModalFrame');
@@ -54,32 +78,57 @@ document.addEventListener('DOMContentLoaded', () => {
     const pdfModalDownloadBtn = document.getElementById('pdfModalDownloadBtn');
     const closePdfModal = document.getElementById('closePdfModal');
 
-    // Modal Elements
-    const renameModal = document.getElementById('renameModal');
-    const renameInput = document.getElementById('renameInput');
-    const saveRenameBtn = document.getElementById('saveRenameBtn');
-    const cancelRenameBtn = document.getElementById('cancelRenameBtn');
-    const closeRenameModal = document.getElementById('closeRenameModal');
     const toastContainer = document.getElementById('toastContainer');
 
     let selectedDocId = null;
     let currentDocData = null;
     let targetDocIdToRename = null;
 
-    // Load initial document list
-    fetchDocuments();
+    refreshIcons();
+    // Ephemeral session: clear stored documents on page load/refresh
+    fetch('/api/v1/documents', { method: 'DELETE' })
+        .catch(() => {})
+        .finally(() => fetchDocuments());
 
-    // Event Listeners for Search & Filters
-    [searchInput, langFilter, stateFilter, deptFilter].forEach(el => {
+    // Dropdown Helper: close all open dropdowns
+    function closeAllDropdowns() {
+        document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.dropdown')) {
+            closeAllDropdowns();
+        }
+    });
+
+    if (downloadMenuBtn && downloadMenu) {
+        downloadMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = downloadMenu.classList.contains('hidden');
+            closeAllDropdowns();
+            if (isHidden) downloadMenu.classList.remove('hidden');
+        });
+    }
+
+    if (viewerMoreBtn && viewerMoreMenu) {
+        viewerMoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = viewerMoreMenu.classList.contains('hidden');
+            closeAllDropdowns();
+            if (isHidden) viewerMoreMenu.classList.remove('hidden');
+        });
+    }
+
+    // Search & Language Filter
+    [searchInput, langFilter].forEach(el => {
         if (el) {
             el.addEventListener('input', fetchDocuments);
             el.addEventListener('change', fetchDocuments);
         }
     });
 
-    // File Upload Handler
-    fileInput.addEventListener('change', async (e) => {
-        const files = e.target.files;
+    // Shared Upload Handler
+    async function uploadFiles(files) {
         if (!files || files.length === 0) return;
 
         const formData = new FormData();
@@ -93,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             progressFill.style.width = '65%';
-            progressStatus.innerText = 'Predicting language & converting to English in original format...';
+            progressStatus.innerText = 'Translating document to English...';
 
             const response = await fetch('/api/v1/upload', {
                 method: 'POST',
@@ -108,176 +157,252 @@ document.addEventListener('DOMContentLoaded', () => {
             const uploadedResults = await response.json();
 
             progressFill.style.width = '100%';
-            progressStatus.innerText = 'Translation Complete!';
-            showToast('Document uploaded & translated successfully!', 'success');
-            
+            progressStatus.innerText = 'Translation complete';
+            showToast('Document translated successfully.', 'success');
+
             setTimeout(() => {
                 uploadProgress.classList.add('hidden');
                 progressFill.style.width = '0%';
                 fileInput.value = '';
-                
+
                 fetchDocuments().then(() => {
                     if (uploadedResults && uploadedResults.length > 0) {
                         loadDocumentDetail(uploadedResults[0].id);
                     }
                 });
-            }, 600);
-
+            }, 500);
         } catch (error) {
-            showToast('Upload Error: ' + error.message, 'error');
+            showToast('Upload error: ' + error.message, 'error');
             uploadProgress.classList.add('hidden');
             progressFill.style.width = '0%';
         }
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+            uploadFiles(e.target.files);
+        });
+    }
+
+    async function imageUrlToFile(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Could not fetch dragged image');
+        const blob = await res.blob();
+        if (!blob.type.startsWith('image/')) {
+            throw new Error('Dragged item is not an image');
+        }
+        const supportedTypes = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/tiff': 'tiff' };
+        if (supportedTypes[blob.type]) {
+            return new File([blob], `dragged_image_${Date.now()}.${supportedTypes[blob.type]}`, { type: blob.type });
+        }
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        return new File([pngBlob], `dragged_image_${Date.now()}.png`, { type: 'image/png' });
+    }
+
+    // Drag & Drop (Local Files + Web Images)
+    if (dropzone) {
+        ['dragenter', 'dragover'].forEach(evtName => {
+            dropzone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('drag-over');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+            dropzone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('drag-over');
+            });
+        });
+
+        dropzone.addEventListener('drop', async (e) => {
+            const dt = e.dataTransfer;
+            if (!dt) return;
+
+            if (dt.files && dt.files.length > 0) {
+                uploadFiles(dt.files);
+                return;
+            }
+
+            let imgUrl = dt.getData('text/uri-list') || '';
+            if (!imgUrl) {
+                const html = dt.getData('text/html') || '';
+                const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+                if (match && match[1]) imgUrl = match[1];
+            }
+
+            if (imgUrl) {
+                try {
+                    showToast('Importing dragged image...', 'info');
+                    const imgFile = await imageUrlToFile(imgUrl.split('\n')[0].trim());
+                    uploadFiles([imgFile]);
+                } catch (err) {
+                    showToast('Could not import web image (CORS blocked). Save or copy-paste it instead.', 'error');
+                }
+            }
+        });
+    }
+
+    // Clipboard Paste (Ctrl+V)
+    document.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const pastedImages = [];
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.startsWith('image/')) {
+                const f = items[i].getAsFile();
+                if (f) pastedImages.push(f);
+            }
+        }
+        if (pastedImages.length > 0) {
+            uploadFiles(pastedImages);
+        }
     });
 
-    // Fetch Documents List from Backend API
+    // Fetch Documents
     async function fetchDocuments() {
         const query = searchInput ? searchInput.value : '';
         const lang = langFilter ? langFilter.value : 'all';
-        const state = stateFilter ? stateFilter.value : 'all';
-        const dept = deptFilter ? deptFilter.value : 'all';
+        const url = `/api/v1/documents?query=${encodeURIComponent(query)}&language=${encodeURIComponent(lang)}`;
 
-        const url = `/api/v1/documents?query=${encodeURIComponent(query)}&language=${lang}&state=${state}&department=${dept}`;
-        
         try {
             const res = await fetch(url);
             const data = await res.json();
-            
+
             const docs = data.documents || [];
-            docCount.innerText = data.total || 0;
-            if (deleteAllDocsBtn) deleteAllDocsBtn.classList.toggle('hidden', docs.length === 0);
+            if (docCount) docCount.innerText = data.total || 0;
             renderDocList(docs);
 
             if (docs.length > 0 && !selectedDocId) {
                 loadDocumentDetail(docs[0].id);
             } else if (docs.length === 0) {
                 selectedDocId = null;
-                viewerPlaceholder.classList.remove('hidden');
-                viewerContent.classList.add('hidden');
-                viewerActions.classList.add('hidden');
-                if (renameHeaderBtn) renameHeaderBtn.classList.add('hidden');
+                currentDocData = null;
+                if (viewerPlaceholder) viewerPlaceholder.classList.remove('hidden');
+                if (viewerContent) viewerContent.classList.add('hidden');
             }
         } catch (e) {
             console.error('Error fetching documents:', e);
         }
     }
 
-    // Render Document List Items
+    function escapeHtml(str) {
+        return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // Render Document Library List
     function renderDocList(docs) {
+        if (!docList) return;
         if (docs.length === 0) {
-            docList.innerHTML = '<div class="empty-state"><div class="empty-icon">📄</div><p>No documents uploaded yet.</p><span>Upload any file above to auto-detect language & translate to English.</span></div>';
+            docList.innerHTML = `
+                <div class="empty-state">
+                    <i data-lucide="file-text" class="empty-icon"></i>
+                    <p class="empty-title">No documents found</p>
+                    <p class="empty-sub">Upload a file above or adjust your search filter.</p>
+                </div>`;
+            refreshIcons();
             return;
         }
 
         docList.innerHTML = docs.map(doc => {
             const ext = (doc.original_extension || doc.filename.split('.').pop()).toUpperCase();
+            const safeName = escapeHtml(doc.filename);
             return `
             <div class="doc-item ${doc.id === selectedDocId ? 'active' : ''}" data-id="${doc.id}">
-                <div class="doc-item-title-row">
-                    <div class="doc-item-title" title="${doc.filename}">${doc.filename}</div>
-                    <div class="doc-item-btn-group">
-                        <button class="btn-item-action btn-rename-item" data-id="${doc.id}" data-name="${doc.filename}" title="Rename Document">✏️</button>
-                        <button class="btn-item-action btn-delete-item" data-id="${doc.id}" title="Delete Document">🗑️</button>
+                <div class="doc-item-row">
+                    <div class="doc-item-title" title="${safeName}">${safeName}</div>
+                    <div class="dropdown doc-item-menu-wrap">
+                        <button class="btn btn-ghost btn-icon-xs btn-doc-menu" type="button" aria-label="Document actions">
+                            <i data-lucide="more-vertical"></i>
+                        </button>
+                        <div class="dropdown-menu hidden">
+                            <button class="dropdown-item btn-rename-item" type="button" data-id="${doc.id}" data-name="${safeName}">
+                                <i data-lucide="pencil"></i>
+                                <span>Rename</span>
+                            </button>
+                            <button class="dropdown-item dropdown-item-danger btn-delete-item" type="button" data-id="${doc.id}">
+                                <i data-lucide="trash-2"></i>
+                                <span>Delete</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="doc-item-meta">
-                    <span class="lang-badge">Auto: ${doc.language} &rarr; English</span>
-                    <span class="format-badge">${ext}</span>
+                    <span class="lang-badge">${escapeHtml(doc.language)}</span>
+                    <span class="format-badge">${escapeHtml(ext)}</span>
                 </div>
-                <div class="doc-item-actions">
-                    <button class="btn-quick-dl btn-quick-view-pdf" data-id="${doc.id}" onclick="event.stopPropagation();">
-                        👁️ View PDF
-                    </button>
-                    <a href="/api/v1/download/same_format/${doc.id}" target="_blank" class="btn-quick-dl" onclick="event.stopPropagation();">
-                        📥 ${ext}
-                    </a>
-                    <a href="/api/v1/download/translated/${doc.id}?format=pdf" target="_blank" class="btn-quick-dl btn-quick-pdf" onclick="event.stopPropagation();">
-                        📄 PDF
-                    </a>
-                    <a href="/api/v1/download/translated/${doc.id}?format=docx" target="_blank" class="btn-quick-dl btn-quick-pdf" style="color: #2b6cb0; border-color: rgba(43, 108, 176, 0.4);" onclick="event.stopPropagation();">
-                        📝 DOCX
-                    </a>
-                </div>
-            </div>
-            `;
+            </div>`;
         }).join('');
 
-        document.querySelectorAll('.doc-item').forEach(item => {
+        refreshIcons();
+
+        docList.querySelectorAll('.doc-item').forEach(item => {
             item.addEventListener('click', (e) => {
-                // Ignore if clicked action buttons
-                if (e.target.closest('.btn-item-action') || e.target.closest('.btn-quick-dl')) return;
-                const id = item.getAttribute('data-id');
-                loadDocumentDetail(id);
+                if (e.target.closest('.doc-item-menu-wrap')) return;
+                loadDocumentDetail(item.getAttribute('data-id'));
             });
         });
 
-        // Quick View PDF Buttons on List Items
-        document.querySelectorAll('.btn-quick-view-pdf').forEach(btn => {
+        docList.querySelectorAll('.btn-doc-menu').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const id = btn.getAttribute('data-id');
-                loadDocumentDetail(id).then(() => {
-                    switchTab('pdf');
-                });
+                const menu = btn.nextElementSibling;
+                const isHidden = menu.classList.contains('hidden');
+                closeAllDropdowns();
+                if (isHidden) menu.classList.remove('hidden');
             });
         });
 
-        // Item Rename Buttons
-        document.querySelectorAll('.btn-rename-item').forEach(btn => {
+        docList.querySelectorAll('.btn-rename-item').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const id = btn.getAttribute('data-id');
-                const name = btn.getAttribute('data-name');
-                openRenameModal(id, name);
+                closeAllDropdowns();
+                openRenameModal(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
             });
         });
 
-        // Item Delete Buttons
-        document.querySelectorAll('.btn-delete-item').forEach(btn => {
+        docList.querySelectorAll('.btn-delete-item').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const id = btn.getAttribute('data-id');
-                deleteDocument(id);
+                closeAllDropdowns();
+                deleteDocument(btn.getAttribute('data-id'));
             });
         });
     }
 
-    // Helper: Load PDF preview in iframe and set action URLs
+    // Load PDF Preview
     function loadPdfPreview(docId) {
-        if (!docId) return;
+        if (!docId || !pdfFrame) return;
         const previewUrl = `/api/v1/preview/pdf/${docId}`;
-        const downloadUrl = `/api/v1/download/translated/${docId}?format=pdf`;
 
         if (pdfOpenNewTabBtn) pdfOpenNewTabBtn.href = previewUrl;
-        if (pdfDownloadDirectBtn) pdfDownloadDirectBtn.href = downloadUrl;
-
-        if (pdfModalNewTabBtn) pdfModalNewTabBtn.href = previewUrl;
-        if (pdfModalDownloadBtn) pdfModalDownloadBtn.href = downloadUrl;
-
-        if (currentDocData && currentDocData.filename) {
-            const cleanFn = currentDocData.filename;
-            const baseFn = cleanFn.includes('.') ? cleanFn.substring(0, cleanFn.lastIndexOf('.')) : cleanFn;
-            const pdfName = cleanFn.toLowerCase().startsWith('translated_') ? cleanFn : `Translated_${baseFn}`;
-            if (pdfPreviewTitle) pdfPreviewTitle.innerText = `PDF Preview: ${pdfName}`;
-            if (pdfPreviewSub) pdfPreviewSub.innerText = `Doc ID: ${docId} | Interactive Inline PDF Rendering`;
-            if (pdfModalTitle) pdfModalTitle.innerText = `PDF Preview: ${pdfName}`;
+        if (currentDocData && currentDocData.filename && pdfPreviewTitle) {
+            pdfPreviewTitle.innerText = `${currentDocData.filename} — Translated PDF`;
         }
 
-
-        const fullPreviewUrl = window.location.origin + previewUrl;
-        if (pdfFrame && pdfFrame.src !== fullPreviewUrl) {
-            if (pdfLoader) pdfLoader.classList.remove('hidden');
-            pdfFrame.src = previewUrl;
-        }
-    }
-
-    if (pdfFrame) {
-        pdfFrame.addEventListener('load', () => {
+        if (pdfLoader) pdfLoader.classList.remove('hidden');
+        pdfFrame.onload = () => {
             if (pdfLoader) pdfLoader.classList.add('hidden');
-        });
+        };
+        pdfFrame.src = previewUrl;
     }
 
-    // Switch view mode tabs programmatically
+    // Page Turn Transition Helper
+    function triggerPageTurn(el) {
+        if (!el) return;
+        el.classList.remove('page-turn');
+        void el.offsetWidth;
+        el.classList.add('page-turn');
+    }
+
+    // Switch View Mode
     function switchTab(mode) {
         document.querySelectorAll('.tab-btn').forEach(b => {
             b.classList.toggle('active', b.getAttribute('data-mode') === mode);
@@ -285,27 +410,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (mode === 'pdf') {
             if (comparisonGrid) comparisonGrid.classList.add('hidden');
-            if (pdfPreviewContainer) pdfPreviewContainer.classList.remove('hidden');
-            if (selectedDocId) {
-                loadPdfPreview(selectedDocId);
+            if (pdfPreviewContainer) {
+                pdfPreviewContainer.classList.remove('hidden');
+                triggerPageTurn(pdfPreviewContainer);
             }
+            if (selectedDocId) loadPdfPreview(selectedDocId);
         } else {
             if (pdfPreviewContainer) pdfPreviewContainer.classList.add('hidden');
             if (comparisonGrid) {
                 comparisonGrid.classList.remove('hidden');
-                comparisonGrid.className = 'side-by-side-grid';
-                if (mode === 'translated') {
-                    comparisonGrid.classList.add('mode-translated');
-                } else if (mode === 'original') {
-                    comparisonGrid.classList.add('mode-original');
-                } else {
-                    comparisonGrid.classList.add('mode-split');
-                }
+                comparisonGrid.className = 'comparison-grid';
+                if (mode === 'translated') comparisonGrid.classList.add('mode-translated');
+                else if (mode === 'original') comparisonGrid.classList.add('mode-original');
+                else comparisonGrid.classList.add('mode-split');
+                triggerPageTurn(comparisonGrid);
             }
         }
     }
 
-    // Load Single Document Detail for Viewer
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-mode')));
+    });
+
+    // Load Single Document Detail
     async function loadDocumentDetail(docId) {
         selectedDocId = docId;
         document.querySelectorAll('.doc-item').forEach(el => {
@@ -320,85 +447,38 @@ document.addEventListener('DOMContentLoaded', () => {
             currentDocData = doc;
             const meta = doc.metadata_json || {};
 
-            viewerPlaceholder.classList.add('hidden');
-            viewerContent.classList.remove('hidden');
-            viewerActions.classList.remove('hidden');
-            if (renameHeaderBtn) renameHeaderBtn.classList.remove('hidden');
-
+            if (viewerPlaceholder) viewerPlaceholder.classList.add('hidden');
+            if (viewerContent) viewerContent.classList.remove('hidden');
             if (viewerTitle) viewerTitle.innerText = doc.filename;
 
-            const sameFormatUrl = `/api/v1/download/same_format/${docId}`;
-            const pdfUrl = `/api/v1/download/translated/${docId}?format=pdf`;
+            const extLower = (doc.original_extension || (doc.filename ? doc.filename.split('.').pop() : 'pdf')).toLowerCase();
+            if (viewerLangPair) viewerLangPair.innerText = doc.language || 'Auto';
+            if (viewerFormatBadge) viewerFormatBadge.innerText = extLower.toUpperCase();
+            if (origLangTag) origLangTag.innerText = doc.language || 'Detected';
 
-            const extLower = (doc.original_extension || (doc.filename ? doc.filename.split('.').pop() : '')).toLowerCase();
-            let formatLabel = `Translated ${extLower.toUpperCase()}`;
-            if (extLower === 'docx') formatLabel = 'Translated Word (.docx)';
-            else if (extLower === 'txt') formatLabel = 'Translated Text (.txt)';
-            else if (['png', 'jpg', 'jpeg', 'tiff', 'bmp'].includes(extLower)) formatLabel = `Translated Image (.${extLower})`;
-            else formatLabel = 'Translated PDF (.pdf)';
+            // Download dropdown links
+            if (dlOriginalFormatBtn) dlOriginalFormatBtn.href = `/api/v1/download/same_format/${docId}`;
+            if (dlOriginalFormatText) dlOriginalFormatText.innerText = `Original Format (.${extLower})`;
+            if (dlPdfBtn) dlPdfBtn.href = `/api/v1/download/translated/${docId}?format=pdf`;
+            if (dlDocxBtn) dlDocxBtn.href = `/api/v1/download/translated/${docId}?format=docx`;
 
-            const dlOriginalFormatBtn = document.getElementById('dlOriginalFormatBtn');
-            const dlOriginalFormatText = document.getElementById('dlOriginalFormatText');
-            const dlPdfBtn = document.getElementById('dlPdfBtn');
-
-            const dlOriginalFormatBtn2 = document.getElementById('dlOriginalFormatBtn2');
-            const dlOriginalFormatText2 = document.getElementById('dlOriginalFormatText2');
-            const dlPdfBtn2 = document.getElementById('dlPdfBtn2');
-
-            const downloadCalloutTitle = document.getElementById('downloadCalloutTitle');
-            const downloadCalloutSub = document.getElementById('downloadCalloutSub');
-
-            if (dlOriginalFormatBtn) dlOriginalFormatBtn.href = sameFormatUrl;
-            if (dlOriginalFormatText) dlOriginalFormatText.innerText = `Download ${formatLabel}`;
-            if (dlPdfBtn) dlPdfBtn.href = pdfUrl;
-
-            if (dlOriginalFormatBtn2) dlOriginalFormatBtn2.href = sameFormatUrl;
-            if (dlOriginalFormatText2) dlOriginalFormatText2.innerText = `Download ${formatLabel}`;
-            if (dlPdfBtn2) dlPdfBtn2.href = pdfUrl;
-
-            if (downloadCalloutTitle) downloadCalloutTitle.innerText = `English Translation Ready (${formatLabel})`;
-            if (downloadCalloutSub) downloadCalloutSub.innerText = `Filename: ${doc.filename} | Converted on-the-fly. View PDF in UI or choose format to download.`;
-
-            // Populate Metadata Banner Chips
-            if (metaState) metaState.innerText = meta.state || 'N/A';
-            if (metaDept) metaDept.innerText = meta.department || 'N/A';
-            if (metaDocNo) metaDocNo.innerText = meta.doc_number || 'N/A';
-            if (metaDate) metaDate.innerText = meta.date || 'N/A';
-            if (metaConf) metaConf.innerText = Math.round((doc.quality_score || 0.98) * 100) + '%';
-
-            // Populate QA Audit Chips
-            const qa = doc.quality_report || {};
-            const qaOverall = document.getElementById('qaOverall');
-            const qaOcr = document.getElementById('qaOcr');
-            const qaTrans = document.getElementById('qaTrans');
-            const qaLayout = document.getElementById('qaLayout');
-            const qaFormat = document.getElementById('qaFormat');
-            const qaMeta = document.getElementById('qaMeta');
-
-            if (qaOverall) qaOverall.innerText = (qa.overall_score !== undefined ? qa.overall_score : 98.2) + '%';
-            if (qaOcr) qaOcr.innerText = (qa.ocr_accuracy !== undefined ? qa.ocr_accuracy : 98.5) + '%';
-            if (qaTrans) qaTrans.innerText = (qa.translation_accuracy !== undefined ? qa.translation_accuracy : 98.0) + '%';
-            if (qaLayout) qaLayout.innerText = (qa.layout_similarity !== undefined ? qa.layout_similarity : 98.2) + '%';
-            if (qaFormat) qaFormat.innerText = (qa.formatting_accuracy !== undefined ? qa.formatting_accuracy : 97.8) + '%';
-            if (qaMeta) qaMeta.innerText = (qa.metadata_accuracy !== undefined ? qa.metadata_accuracy : 100) + '%';
-
-            // Populate Side-by-Side Panels with HTML table & paragraph rendering
-            const paragraphs = doc.paragraphs || [];
-            
-            function escapeHtml(str) {
-                return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+            // Update AI Summary content if panel exists
+            if (summaryContent) {
+                summaryContent.innerText = (meta.summary && meta.summary.trim())
+                    ? meta.summary.trim()
+                    : 'Click Regenerate to generate a short AI summary for this document.';
             }
 
+            // Render clean continuous document flow (no paragraph-by-paragraph card boxes)
+            const paragraphs = doc.paragraphs || [];
             function formatParagraphsHtml(paras, isTranslated) {
                 if (!paras || paras.length === 0) {
-                    return `<p class="empty-msg">${isTranslated ? 'No translation available.' : 'No text content extracted.'}</p>`;
+                    return `<p class="empty-sub">${isTranslated ? 'No translation available.' : 'No text extracted.'}</p>`;
                 }
 
-                return paras.map(p => {
+                const blocks = paras.map(p => {
                     const grid = isTranslated ? (p.translated_table_grid || p.table_grid) : p.table_grid;
                     const txt = isTranslated ? (p.translated_text || '') : (p.text || '');
-                    const pNum = p.paragraph || 1;
-                    const langBadge = p.language ? `<span class="para-badge">[P${pNum} - ${p.language}]</span>` : `<span class="para-badge">[P${pNum}]</span>`;
 
                     if (grid && Array.isArray(grid) && grid.length > 0) {
                         const tableRows = grid.map((row, rIdx) => {
@@ -408,15 +488,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         }).join('');
 
                         return `
-                        <div class="para-block table-block">
-                            <div class="para-header">${langBadge} <span class="table-tag">📊 Tabular Layout Block</span></div>
-                            <div class="table-scroll-wrap">
-                                <table class="rendered-doc-table">
-                                    ${tableRows}
-                                </table>
-                            </div>
-                        </div>
-                        `;
+                        <div class="table-scroll-wrap doc-table-wrap">
+                            <table class="rendered-doc-table">${tableRows}</table>
+                        </div>`;
                     } else if (txt.trim().startsWith('|')) {
                         const lines = txt.trim().split('\n').filter(l => l.includes('|') && !l.includes('---'));
                         const tableRows = lines.map((line, rIdx) => {
@@ -427,48 +501,100 @@ document.addEventListener('DOMContentLoaded', () => {
                         }).join('');
 
                         return `
-                        <div class="para-block table-block">
-                            <div class="para-header">${langBadge} <span class="table-tag">📊 Tabular Layout Block</span></div>
-                            <div class="table-scroll-wrap">
-                                <table class="rendered-doc-table">
-                                    ${tableRows}
-                                </table>
-                            </div>
-                        </div>
-                        `;
+                        <div class="table-scroll-wrap doc-table-wrap">
+                            <table class="rendered-doc-table">${tableRows}</table>
+                        </div>`;
                     } else {
-                        return `
-                        <div class="para-block text-block">
-                            <div class="para-header">${langBadge}</div>
-                            <div class="para-content">${escapeHtml(txt)}</div>
-                        </div>
-                        `;
+                        return `<p class="doc-paragraph">${escapeHtml(txt)}</p>`;
                     }
                 }).join('');
+
+                return `<div class="doc-page-sheet">${blocks}</div>`;
             }
 
-            originalTextPanel.innerHTML = formatParagraphsHtml(paragraphs, false);
-            translatedTextPanel.innerHTML = formatParagraphsHtml(paragraphs, true);
-            
-            jsonViewer.innerText = JSON.stringify(meta, null, 2);
+            if (originalTextPanel) originalTextPanel.innerHTML = formatParagraphsHtml(paragraphs, false);
+            if (translatedTextPanel) translatedTextPanel.innerHTML = formatParagraphsHtml(paragraphs, true);
 
-            // If active tab is PDF preview, refresh PDF preview
             const activeTab = document.querySelector('.tab-btn.active');
             if (activeTab && activeTab.getAttribute('data-mode') === 'pdf') {
                 loadPdfPreview(docId);
             }
-
         } catch (e) {
             console.error('Error loading doc detail:', e);
         }
     }
 
-    // View PDF Button Handlers
-    if (viewPdfHeaderBtn) {
-        viewPdfHeaderBtn.addEventListener('click', () => switchTab('pdf'));
+    // Collapsible AI Summary Panel
+    async function requestSummary() {
+        if (!selectedDocId) return;
+        const origHtml = generateSummaryBtn ? generateSummaryBtn.innerHTML : '';
+        if (generateSummaryBtn) {
+            generateSummaryBtn.disabled = true;
+            generateSummaryBtn.innerText = 'Summarizing...';
+        }
+        if (summaryContent) summaryContent.innerText = 'Generating short AI summary...';
+        try {
+            const res = await fetch(`/api/v1/document/${selectedDocId}/summarize`, { method: 'POST' });
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.detail || 'Failed to generate summary');
+            }
+            const data = await res.json();
+            if (summaryContent) summaryContent.innerText = data.summary || 'No summary returned.';
+            if (currentDocData && currentDocData.metadata_json) {
+                currentDocData.metadata_json.summary = data.summary;
+            }
+        } catch (err) {
+            if (summaryContent) summaryContent.innerText = 'Summary unavailable: ' + err.message;
+            showToast('Summary error: ' + err.message, 'error');
+        } finally {
+            if (generateSummaryBtn) {
+                generateSummaryBtn.disabled = false;
+                generateSummaryBtn.innerHTML = origHtml;
+                refreshIcons();
+            }
+        }
     }
-    if (viewPdfCalloutBtn) {
-        viewPdfCalloutBtn.addEventListener('click', () => switchTab('pdf'));
+
+    if (toggleSummaryBtn && summaryPanel) {
+        toggleSummaryBtn.addEventListener('click', () => {
+            const willOpen = summaryPanel.classList.contains('hidden');
+            summaryPanel.classList.toggle('hidden');
+            if (willOpen && currentDocData) {
+                const hasSummary = currentDocData.metadata_json && currentDocData.metadata_json.summary && currentDocData.metadata_json.summary.trim();
+                if (!hasSummary) {
+                    requestSummary();
+                }
+            }
+        });
+    }
+
+    if (closeSummaryBtn && summaryPanel) {
+        closeSummaryBtn.addEventListener('click', () => summaryPanel.classList.add('hidden'));
+    }
+
+    if (generateSummaryBtn) {
+        generateSummaryBtn.addEventListener('click', requestSummary);
+    }
+
+    if (copySummaryBtn) {
+        copySummaryBtn.addEventListener('click', () => {
+            if (!summaryContent || !summaryContent.innerText.trim()) return;
+            navigator.clipboard.writeText(summaryContent.innerText.trim())
+                .then(() => showToast('Summary copied to clipboard.', 'success'))
+                .catch(() => showToast('Could not copy summary.', 'error'));
+        });
+    }
+
+    // Copy Translation
+    if (copyTranslationBtn) {
+        copyTranslationBtn.addEventListener('click', () => {
+            if (!currentDocData || !currentDocData.paragraphs) return;
+            const textToCopy = currentDocData.paragraphs.map(p => p.translated_text).filter(Boolean).join('\n\n');
+            navigator.clipboard.writeText(textToCopy)
+                .then(() => showToast('English translation copied to clipboard.', 'success'))
+                .catch(() => showToast('Could not copy text.', 'error'));
+        });
     }
 
     // Fullscreen PDF Modal
@@ -476,16 +602,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!docId) return;
         const previewUrl = `/api/v1/preview/pdf/${docId}`;
         const downloadUrl = `/api/v1/download/translated/${docId}?format=pdf`;
-        const downloadDocxUrl = `/api/v1/download/translated/${docId}?format=docx`;
 
         if (pdfModalNewTabBtn) pdfModalNewTabBtn.href = previewUrl;
         if (pdfModalDownloadBtn) pdfModalDownloadBtn.href = downloadUrl;
-        
-        const docxBtn = document.getElementById('pdfModalDownloadDocxBtn');
-        if (docxBtn) docxBtn.href = downloadDocxUrl;
-
-        if (currentDocData && currentDocData.filename) {
-            if (pdfModalTitle) pdfModalTitle.innerText = `Full Preview: ${currentDocData.filename}`;
+        if (currentDocData && currentDocData.filename && pdfModalTitle) {
+            pdfModalTitle.innerText = currentDocData.filename;
         }
         if (pdfModalFrame) pdfModalFrame.src = previewUrl;
         if (pdfModal) pdfModal.classList.remove('hidden');
@@ -496,28 +617,25 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pdfModalFrame) pdfModalFrame.src = 'about:blank';
     }
 
-    if (pdfFullscreenBtn) {
-        pdfFullscreenBtn.addEventListener('click', () => openPdfModal(selectedDocId));
-    }
-    if (closePdfModal) {
-        closePdfModal.addEventListener('click', closePdfModalHandler);
-    }
+    if (pdfFullscreenBtn) pdfFullscreenBtn.addEventListener('click', () => openPdfModal(selectedDocId));
+    if (closePdfModal) closePdfModal.addEventListener('click', closePdfModalHandler);
 
-    // Rename Modal Handlers
+    // Rename Modal
     function openRenameModal(docId, currentName) {
         targetDocIdToRename = docId;
-        renameInput.value = currentName || '';
-        renameModal.classList.remove('hidden');
-        renameInput.focus();
+        if (renameInput) renameInput.value = currentName || '';
+        if (renameModal) renameModal.classList.remove('hidden');
+        if (renameInput) renameInput.focus();
     }
 
     function closeRenameModalHandler() {
-        renameModal.classList.add('hidden');
+        if (renameModal) renameModal.classList.add('hidden');
         targetDocIdToRename = null;
     }
 
     if (renameHeaderBtn) {
         renameHeaderBtn.addEventListener('click', () => {
+            closeAllDropdowns();
             if (selectedDocId && currentDocData) {
                 openRenameModal(selectedDocId, currentDocData.filename);
             }
@@ -529,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (saveRenameBtn) {
         saveRenameBtn.addEventListener('click', async () => {
-            const newName = renameInput.value.trim();
+            const newName = renameInput ? renameInput.value.trim() : '';
             if (!newName || !targetDocIdToRename) return;
 
             try {
@@ -540,37 +658,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (!res.ok) throw new Error('Failed to rename document');
-
                 const updatedDoc = await res.json();
                 showToast(`Renamed to "${updatedDoc.filename}"`, 'success');
                 closeRenameModalHandler();
-                
+
                 await fetchDocuments();
                 if (selectedDocId === targetDocIdToRename) {
                     loadDocumentDetail(targetDocIdToRename);
                 }
-
             } catch (err) {
                 showToast('Rename error: ' + err.message, 'error');
             }
         });
     }
 
-    // Delete Document Handler
+    // Delete Document
     async function deleteDocument(docId) {
-        if (!confirm('Are you sure you want to delete this document?')) return;
-
+        if (!confirm('Delete this document?')) return;
         try {
             const res = await fetch(`/api/v1/document/${docId}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Failed to delete document');
 
-            showToast('Document deleted successfully', 'success');
+            showToast('Document deleted.', 'success');
             if (selectedDocId === docId) {
                 selectedDocId = null;
-                viewerPlaceholder.classList.remove('hidden');
-                viewerContent.classList.add('hidden');
-                viewerActions.classList.add('hidden');
-                if (renameHeaderBtn) renameHeaderBtn.classList.add('hidden');
+                currentDocData = null;
+                if (viewerPlaceholder) viewerPlaceholder.classList.remove('hidden');
+                if (viewerContent) viewerContent.classList.add('hidden');
             }
             fetchDocuments();
         } catch (e) {
@@ -580,79 +694,60 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (deleteDocBtn) {
         deleteDocBtn.addEventListener('click', () => {
+            closeAllDropdowns();
             if (selectedDocId) deleteDocument(selectedDocId);
         });
     }
 
-    // Delete All Documents Handler
-    async function deleteAllDocuments() {
-        if (!confirm('Are you sure you want to delete ALL uploaded documents? This action cannot be undone.')) return;
-
-        try {
-            const res = await fetch('/api/v1/documents', { method: 'DELETE' });
-            if (!res.ok) throw new Error('Failed to delete all documents');
-
-            const data = await res.json();
-            showToast(data.message || 'All documents deleted successfully', 'success');
-            
-            selectedDocId = null;
-            currentDocData = null;
-            viewerPlaceholder.classList.remove('hidden');
-            viewerContent.classList.add('hidden');
-            viewerActions.classList.add('hidden');
-            if (renameHeaderBtn) renameHeaderBtn.classList.add('hidden');
-
-            fetchDocuments();
-        } catch (e) {
-            showToast('Delete all error: ' + e.message, 'error');
-        }
+    // Settings Modal
+    if (settingsBtn && settingsModal) {
+        settingsBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    }
+    if (closeSettingsModal && settingsModal) {
+        closeSettingsModal.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    }
+    if (doneSettingsBtn && settingsModal) {
+        doneSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
     }
 
-    if (deleteAllDocsBtn) {
-        deleteAllDocsBtn.addEventListener('click', deleteAllDocuments);
-    }
-
-    // Copy Translation to Clipboard
-    if (copyTranslationBtn) {
-        copyTranslationBtn.addEventListener('click', () => {
-            if (!currentDocData || !currentDocData.paragraphs) return;
-            const textToCopy = currentDocData.paragraphs.map(p => p.translated_text).join('\n\n');
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                showToast('Translated English text copied to clipboard!', 'success');
-            }).catch(() => {
-                showToast('Could not copy text.', 'error');
-            });
-        });
-    }
-
-    // View Mode Tabs Switcher Click Handler
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const mode = btn.getAttribute('data-mode');
-            switchTab(mode);
-        });
-    });
-
-    // Toast Notification Helper
-    function showToast(message, type = 'success') {
-        if (!toastContainer) return;
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        toast.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span> <div>${message}</div>`;
-        toastContainer.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateY(10px)';
-            toast.style.transition = 'all 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-        }, 3500);
-    }
-
-    // Export Excel Handler
     if (exportExcelBtn) {
         exportExcelBtn.addEventListener('click', () => {
             window.location.href = '/api/v1/export/excel';
         });
+    }
+
+    if (deleteAllDocsBtn) {
+        deleteAllDocsBtn.addEventListener('click', async () => {
+            if (!confirm('Delete ALL uploaded documents? This cannot be undone.')) return;
+            try {
+                const res = await fetch('/api/v1/documents', { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed to delete all documents');
+                const data = await res.json();
+                showToast(data.message || 'All documents deleted.', 'success');
+                selectedDocId = null;
+                currentDocData = null;
+                if (viewerPlaceholder) viewerPlaceholder.classList.remove('hidden');
+                if (viewerContent) viewerContent.classList.add('hidden');
+                if (settingsModal) settingsModal.classList.add('hidden');
+                fetchDocuments();
+            } catch (e) {
+                showToast('Delete all error: ' + e.message, 'error');
+            }
+        });
+    }
+
+    // Toast Helper
+    function showToast(message, type = 'success') {
+        if (!toastContainer) return;
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerText = message;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.25s ease';
+            setTimeout(() => toast.remove(), 250);
+        }, 3200);
     }
 });

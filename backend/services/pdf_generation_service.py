@@ -34,11 +34,10 @@ class PDFGenerationService:
     def _find_best_fit(rect: 'fitz.Rect', txt: str, font_name: str, align_code: int, start_fs: float, min_fs: float = 4.0):
         import fitz
         temp_doc = fitz.open()
-        temp_page = temp_doc.new_page(width=1000, height=1000)
+        temp_page = temp_doc.new_page(width=max(1000, rect.x1 + 50), height=max(1000, rect.y1 + 50))
         fs = float(start_fs)
         current_rect = fitz.Rect(rect)
         rc = temp_page.insert_textbox(current_rect, txt, fontsize=fs, fontname=font_name, align=align_code)
-        expansion_count = 0
         while rc < 0:
             fs -= 0.5
             if fs < min_fs:
@@ -46,6 +45,155 @@ class PDFGenerationService:
             rc = temp_page.insert_textbox(current_rect, txt, fontsize=max(fs, min_fs), fontname=font_name, align=align_code)
         temp_doc.close()
         return current_rect, max(fs, min_fs)
+
+    @staticmethod
+    def _sample_bg_color(pil_img, x0: int, y0: int, x1: int, y1: int):
+        """Samples median border pixel RGB (0..1) around a bbox to cleanly cover original text."""
+        try:
+            w, h = pil_img.size
+            rgb_img = pil_img.convert("RGB")
+            samples = []
+            pad = 1
+            bx0, by0 = max(0, x0 - pad), max(0, y0 - pad)
+            bx1, by1 = min(w - 1, x1 + pad), min(h - 1, y1 + pad)
+            step_x = max(1, (bx1 - bx0) // 12)
+            step_y = max(1, (by1 - by0) // 12)
+            for x in range(bx0, bx1 + 1, step_x):
+                samples.append(rgb_img.getpixel((x, by0)))
+                samples.append(rgb_img.getpixel((x, by1)))
+            for y in range(by0, by1 + 1, step_y):
+                samples.append(rgb_img.getpixel((bx0, y)))
+                samples.append(rgb_img.getpixel((bx1, y)))
+            if not samples:
+                return (1.0, 1.0, 1.0)
+            samples_r = sorted(s[0] for s in samples)
+            samples_g = sorted(s[1] for s in samples)
+            samples_b = sorted(s[2] for s in samples)
+            mid = len(samples) // 2
+            return (samples_r[mid] / 255.0, samples_g[mid] / 255.0, samples_b[mid] / 255.0)
+        except Exception:
+            return (1.0, 1.0, 1.0)
+
+    @staticmethod
+    def generate_image_overlay_pdf(
+        orig_img_path: str,
+        paragraphs: List[Dict[str, Any]],
+        metadata: Dict[str, Any],
+        output_path: str
+    ) -> bool:
+        """Image-only PDF overlay: scales OCR bboxes to full image dimensions, covers original text cleanly, and renders properly sized translated English text."""
+        if not orig_img_path or not os.path.exists(orig_img_path):
+            return False
+
+        try:
+            from PIL import Image
+            from backend.services.translation_service import normalize_indic_digits
+
+            with Image.open(orig_img_path) as pil_img:
+                img_w, img_h = pil_img.size
+
+                doc = fitz.open()
+                pdf_page = doc.new_page(width=float(img_w), height=float(img_h))
+                pdf_page.insert_image(pdf_page.rect, filename=orig_img_path)
+
+                # Determine OCR coordinate space (usually downscaled to max 1600px)
+                ref_w = float(paragraphs[0].get("page_width") or img_w) if paragraphs else float(img_w)
+                ref_h = float(paragraphs[0].get("page_height") or img_h) if paragraphs else float(img_h)
+                sx = float(img_w) / ref_w if ref_w > 0 else 1.0
+                sy = float(img_h) / ref_h if ref_h > 0 else 1.0
+
+                def _sanitize_for_fitz(text: str) -> str:
+                    if not text:
+                        return ""
+                    text = text.replace('\u2013', '-').replace('\u2014', '-')
+                    text = text.replace('‘', "'").replace('’', "'")
+                    text = text.replace('“', '"').replace('”', '"')
+                    return clean_for_pdf(text)
+
+                min_visible_fs = max(10.0, img_h * 0.014)
+                pad_px = max(4.0, img_h * 0.006)
+
+                # 1. Scale all bounding boxes (keep full cover_rect to erase all original text, and separate text_rect on overlap)
+                raw_items = []
+                for p in paragraphs:
+                    bbox = p.get("bbox")
+                    if not bbox or len(bbox) != 4:
+                        continue
+                    x0 = max(0.0, float(bbox[0]) * sx - pad_px)
+                    y0 = max(0.0, float(bbox[1]) * sy - pad_px)
+                    x1 = min(float(img_w), float(bbox[2]) * sx + pad_px)
+                    y1 = min(float(img_h), float(bbox[3]) * sy + pad_px)
+                    if (x1 - x0) <= 5 or (y1 - y0) <= 5:
+                        continue
+                    r = fitz.Rect(x0, y0, x1, y1)
+                    raw_items.append([p, r, fitz.Rect(r)])  # [para, cover_rect, text_rect]
+
+                # De-overlap text_rect only: if a smaller box sits inside the top of a larger box, push larger box's text_rect.y0 down
+                for i in range(len(raw_items)):
+                    for j in range(len(raw_items)):
+                        if i == j:
+                            continue
+                        ri = raw_items[i][2]
+                        rj = raw_items[j][2]
+                        inter = ri & rj
+                        if not inter.is_empty and ri.get_area() < rj.get_area():
+                            if inter.get_area() > 0.3 * ri.get_area() and ri.y1 < rj.y0 + 0.5 * rj.height:
+                                new_y0 = min(rj.y1 - 15.0, ri.y1 + 4.0)
+                                if new_y0 > rj.y0:
+                                    raw_items[j][2] = fitz.Rect(rj.x0, new_y0, rj.x1, rj.y1)
+
+                # 2. Cover all original text regions completely first (largest first so smaller boxes sit cleanly on top)
+                scaled_items = []
+                for p, cover_rect, text_rect in sorted(raw_items, key=lambda item: item[1].get_area(), reverse=True):
+                    bg_rgb = PDFGenerationService._sample_bg_color(pil_img, int(cover_rect.x0), int(cover_rect.y0), int(cover_rect.x1), int(cover_rect.y1))
+                    pdf_page.draw_rect(cover_rect, color=bg_rgb, fill=bg_rgb)
+                    scaled_items.append((p, text_rect, bg_rgb))
+
+                # 2. Render translated English text scaled to fit each box clearly
+                for p, rect, bg_rgb in scaled_items:
+                    block_type = p.get("block_type", "paragraph")
+                    raw_txt = p.get("translated_text") or p.get("text") or ""
+                    txt = normalize_indic_digits(raw_txt)
+                    txt = re.sub(r'[\u0900-\u0DFF]', '', txt).strip()
+                    txt = _sanitize_for_fitz(txt)
+                    if not txt:
+                        continue
+
+                    lum = 0.299 * bg_rgb[0] + 0.587 * bg_rgb[1] + 0.114 * bg_rgb[2]
+                    txt_color = (0.08, 0.08, 0.12) if lum > 0.5 else (1.0, 1.0, 1.0)
+
+                    align_name = p.get("alignment", "left")
+                    align_code = 0
+                    if align_name == "center":
+                        align_code = 1
+                    elif align_name == "right":
+                        align_code = 2
+                    elif align_name == "justify":
+                        align_code = 3
+
+                    is_bold = p.get("bold", False) or block_type in ["title", "section_heading", "signature"]
+                    font_name = "hebo" if is_bold else "helv"
+
+                    start_fs = estimate_font_size(rect.width, rect.height, len(txt))
+                    start_fs = max(start_fs, min_visible_fs)
+                    fit_rect, final_fs = PDFGenerationService._find_best_fit(
+                        rect, txt, font_name, align_code, start_fs, min_fs=min_visible_fs
+                    )
+                    rc = pdf_page.insert_textbox(
+                        fit_rect, txt, fontsize=final_fs, fontname=font_name, align=align_code, color=txt_color
+                    )
+                    if rc < 0:
+                        pdf_page.insert_textbox(
+                            fit_rect, txt, fontsize=max(8.0, final_fs * 0.8), fontname=font_name, align=align_code, color=txt_color
+                        )
+
+                doc.save(output_path)
+                doc.close()
+                logger.info(f"[IMAGE OVERLAY ENGINE] Generated scaled image overlay PDF at {output_path}")
+                return True
+        except Exception as e:
+            logger.warning(f"Image overlay PDF generation failed: {e}")
+            return False
 
     @staticmethod
     def generate_in_place_redacted_pdf(
@@ -410,27 +558,12 @@ class PDFGenerationService:
                 if success and os.path.exists(output_path):
                     return output_path
             elif ext in ["png", "jpg", "jpeg", "tiff", "bmp"]:
-                # Convert image to PDF first using PyMuPDF to preserve original image and exact bbox layout
-                try:
-                    import fitz
-                    img_doc = fitz.open(orig_path)
-                    pdf_bytes = img_doc.convert_to_pdf()
-                    temp_pdf_path = output_path + ".temp.pdf"
-                    with open(temp_pdf_path, "wb") as f:
-                        f.write(pdf_bytes)
-                    img_doc.close()
-                    
-                    success = PDFGenerationService.generate_in_place_redacted_pdf(
-                        temp_pdf_path, paragraphs, metadata, output_path
-                    )
-                    
-                    if os.path.exists(temp_pdf_path):
-                        os.remove(temp_pdf_path)
-                        
-                    if success and os.path.exists(output_path):
-                        return output_path
-                except Exception as e:
-                    logger.warning(f"Could not convert image to PDF for in-place redaction: {e}")
+                # Use dedicated image overlay engine (scales OCR bboxes, covers original text, enlarges font to fit)
+                success = PDFGenerationService.generate_image_overlay_pdf(
+                    orig_path, paragraphs, metadata, output_path
+                )
+                if success and os.path.exists(output_path):
+                    return output_path
 
         # 2. Try PyMuPDF Bounding-Box Layout Reconstruction for Scanned Images
         if paragraphs and any(p.get("bbox") for p in paragraphs):
@@ -500,45 +633,6 @@ class PDFGenerationService:
 
             story = []
             from backend.utils.unicode_utils import normalize_indic_digits
-
-            # 1. Header Banner & Metadata Table (Only for Official Government Resolutions / Documents with valid Doc Number)
-            is_official_gov_doc = (
-                metadata.get("doc_category") == "Government Resolution" or
-                (metadata.get("doc_number") and metadata.get("doc_number") != "N/A" and metadata.get("state") and metadata.get("state") != "N/A")
-            )
-
-            if is_official_gov_doc:
-                state_text = metadata.get("state", "DOCUMENT TRANSLATION")
-                dept_text = metadata.get("department", "OFFICIAL TRANSLATION")
-                story.append(Paragraph(f"<b>{state_text.upper()}</b>", title_style))
-                story.append(Paragraph(f"<b>{dept_text.upper()}</b>", title_style))
-                story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#2b6cb0'), spaceAfter=10))
-
-                meta_data_table = [
-                    [
-                        Paragraph(f"<b>Doc No:</b> {metadata.get('doc_number', 'N/A')}", meta_style),
-                        Paragraph(f"<b>Date:</b> {metadata.get('date', 'N/A')}", meta_style)
-                    ],
-                    [
-                        Paragraph(f"<b>Subject:</b> {metadata.get('subject', 'N/A')[:80]}", meta_style),
-                        Paragraph(f"<b>Category:</b> {metadata.get('doc_category', 'Official')}", meta_style)
-                    ]
-                ]
-                t = Table(meta_data_table, colWidths=[260, 260])
-                t.setStyle(TableStyle([
-                    ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f7fafc')),
-                    ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e0')),
-                    ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-                    ('TOPPADDING', (0,0), (-1,-1), 4),
-                    ('BOTTOMPADDING', (0,0), (-1,-1), 4),
-                    ('LEFTPADDING', (0,0), (-1,-1), 6),
-                    ('RIGHTPADDING', (0,0), (-1,-1), 6),
-                ]))
-                story.append(t)
-                story.append(Spacer(1, 15))
-
-                story.append(Paragraph("<b>TRANSLATED DOCUMENT CONTENT (ENGLISH)</b>", header_style))
-                story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#cbd5e0'), spaceAfter=10))
 
             import re
             p_idx = 0
@@ -646,7 +740,7 @@ class PDFGenerationService:
                 strip_txt = strip_txt.replace('\n', '<br/>\n')
 
                 # Title / Main Header styling
-                if p_idx == 0 and not is_official_gov_doc and len(strip_txt) < 120:
+                if p_idx == 0 and len(strip_txt) < 120:
                     story.append(Paragraph(f"<b>{strip_txt}</b>", title_style))
                 # Numbered list or bullet point
                 elif re.match(r'^(?:\d+[\.\)]|\([a-z0-9]+\)|[•\-\*])\s+', strip_txt, re.IGNORECASE):

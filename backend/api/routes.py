@@ -115,6 +115,38 @@ async def get_document(doc_id: str):
     doc_copy["paragraphs"] = await db_client.get_extracted_texts_by_doc_id(doc_id)
     return doc_copy
 
+
+@router.post("/document/{doc_id}/summarize")
+async def summarize_document(doc_id: str):
+    """Generate or refresh a clear English summary for a document."""
+    doc = await db_client.get_document_by_id(doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    paragraphs = await db_client.get_extracted_texts_by_doc_id(doc_id)
+    translated_chunks = [
+        (p.get("translated_text") or p.get("text") or "").strip()
+        for p in paragraphs
+        if (p.get("translated_text") or p.get("text") or "").strip()
+    ]
+    full_text = "\n\n".join(translated_chunks)
+    if not full_text:
+        raise HTTPException(status_code=400, detail="No text available to summarize.")
+
+    from backend.services.llm_enhancement_service import llm_service
+    meta = dict(doc.get("metadata_json") or {})
+    doc_type = meta.get("document_type", "Document")
+
+    summary = llm_service.summarize_document_llm(full_text, doc_type=doc_type)
+    if not summary:
+        # Extractive fallback if LLM is unavailable
+        lines = [ln.strip() for ln in full_text.splitlines() if ln.strip()]
+        summary = " ".join(lines[:4])[:400] + ("..." if len(full_text) > 400 else "")
+
+    meta["summary"] = summary
+    await db_client.update_document(doc_id, {"metadata_json": meta})
+    return {"doc_id": doc_id, "summary": summary}
+
 @router.put("/document/{doc_id}", response_model=DocumentDetailResponse)
 async def update_document(doc_id: str, payload: DocumentUpdateRequest):
     """Update document details such as filename/title."""
@@ -139,6 +171,38 @@ async def update_document(doc_id: str, payload: DocumentUpdateRequest):
     doc_copy = dict(doc)
     doc_copy["paragraphs"] = await db_client.get_extracted_texts_by_doc_id(doc_id)
     return doc_copy
+
+
+@router.post("/document/{doc_id}/summarize")
+async def summarize_document(doc_id: str):
+    """Generate or refresh a clear English summary for a document."""
+    doc = await db_client.get_document_by_id(doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    paragraphs = await db_client.get_extracted_texts_by_doc_id(doc_id)
+    translated_chunks = [
+        (p.get("translated_text") or p.get("text") or "").strip()
+        for p in paragraphs
+        if (p.get("translated_text") or p.get("text") or "").strip()
+    ]
+    full_text = "\n\n".join(translated_chunks)
+    if not full_text:
+        raise HTTPException(status_code=400, detail="No text available to summarize.")
+
+    from backend.services.llm_enhancement_service import llm_service
+    meta = dict(doc.get("metadata_json") or {})
+    doc_type = meta.get("document_type", "Document")
+
+    summary = llm_service.summarize_document_llm(full_text, doc_type=doc_type)
+    if not summary:
+        # Extractive fallback if LLM is unavailable
+        lines = [ln.strip() for ln in full_text.splitlines() if ln.strip()]
+        summary = " ".join(lines[:4])[:400] + ("..." if len(full_text) > 400 else "")
+
+    meta["summary"] = summary
+    await db_client.update_document(doc_id, {"metadata_json": meta})
+    return {"doc_id": doc_id, "summary": summary}
 
 
 @router.get("/download/original/{doc_id}")

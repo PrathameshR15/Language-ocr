@@ -47,6 +47,22 @@ async def root():
         return FileResponse(index_path)
     return {"message": f"Welcome to {settings.APP_NAME}", "docs": "/docs"}
 
+@app.get("/widget")
+async def widget():
+    """Serve embeddable DocTranslate widget page."""
+    widget_path = os.path.join(frontend_dir, "widget.html")
+    if os.path.exists(widget_path):
+        return FileResponse(widget_path)
+    return {"message": "Widget not found"}
+
+@app.get("/demo")
+async def demo_website():
+    """Serve demo website showcasing inline and floating widget embeds."""
+    demo_path = os.path.join(frontend_dir, "demo.html")
+    if os.path.exists(demo_path):
+        return FileResponse(demo_path)
+    return {"message": "Demo page not found"}
+
 # Simple health check endpoint
 @app.get("/health")
 async def health():

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocTranslate — Product Widget Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #F8FAFC;
+            color: #0F172A;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .demo-nav {
+            background: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
+            padding: 0.8rem 1.5rem;
+        }
+        .demo-nav-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .demo-logo {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #0F172A;
+        }
+        .demo-links {
+            display: flex;
+            gap: 1.25rem;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+        .demo-links a {
+            color: inherit;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .demo-links a:hover { color: #2563EB; }
+
+        .demo-center-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 940px;
+            margin: 0 auto;
+            padding: 1.25rem 1.25rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .demo-header {
+            text-align: center;
+            max-width: 640px;
+        }
+        .hero-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #2563EB;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            margin-bottom: 0.45rem;
+        }
+        h1 {
+            margin: 0 0 0.35rem;
+            font-size: 1.45rem;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+        }
+        .lead {
+            color: #475569;
+            font-size: 0.875rem;
+            margin: 0;
+        }
+
+        .midscreen-widget-frame {
+            width: 100%;
+            max-width: 860px;
+            height: clamp(500px, 72vh, 680px);
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.12);
+            overflow: hidden;
+        }
+        .midscreen-widget-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .embed-strip {
+            width: 100%;
+            max-width: 780px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 0.7rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .embed-strip span {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .embed-strip code {
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.76rem;
+            background: #F1F5F9;
+            color: #0F172A;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            max-width: 100%;
+        }
+
+        @media (max-width: 640px) {
+            .demo-center-stage {
+                padding: 1.25rem 0.75rem 2rem;
+            }
+            h1 { font-size: 1.3rem; }
+            .midscreen-widget-frame {
+                height: 520px;
+                min-height: 420px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="demo-nav">
+        <div class="demo-nav-inner">
+            <div class="demo-logo">DocTranslate Product Demo</div>
+            <div class="demo-links">
+                <a href="/">Full Workspace</a>
+                <a href="/widget" target="_blank">Open Widget Only</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="demo-center-stage">
+        <div class="demo-header">
+            <span class="hero-badge">Interactive Product Demo</span>
+            <h1>Multilingual Document Translation Widget</h1>
+            <p class="lead">Upload any regional PDF, DOCX, or image below to auto-detect the language, translate to English, preview, and download.</p>
+        </div>
+
+        <div class="midscreen-widget-frame">
+            <iframe src="/widget" title="DocTranslate Mid-Screen Widget"></iframe>
+        </div>
+
+        <div class="embed-strip">
+            <span>Embed on any site:</span>
+            <code>&lt;script src="http://localhost:8001/static/js/widget-embed.js"&gt;&lt;/script&gt;</code>
+        </div>
+    </main>
+</body>
+</html>

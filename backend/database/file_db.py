@@ -8,6 +8,7 @@ from backend.utils.logger import logger
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data")
 DB_FILE = os.path.join(DATA_DIR, "documents_db.json")
+MAX_STORED_DOCUMENTS = 10
 
 os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -78,6 +79,29 @@ class FileDatabase:
                 docs[existing_idx] = doc_data
             else:
                 docs.append(doc_data)
+
+            # Enforce retention limit: keep only the latest MAX_STORED_DOCUMENTS (10)
+            if len(docs) > MAX_STORED_DOCUMENTS:
+                docs_sorted = sorted(
+                    docs,
+                    key=lambda d: str(d.get("upload_time") or d.get("created_at") or ""),
+                )
+                to_evict = docs_sorted[:-MAX_STORED_DOCUMENTS]
+                evict_ids = {str(d.get("id")) for d in to_evict}
+                docs = [d for d in docs if str(d.get("id")) not in evict_ids]
+                data["extracted_texts"] = [
+                    t for t in data.get("extracted_texts", [])
+                    if str(t.get("document_id")) not in evict_ids
+                ]
+                for old_doc in to_evict:
+                    for path_key in ("original_pdf_path", "translated_pdf_path", "translated_same_format_path"):
+                        p = old_doc.get(path_key)
+                        if p and os.path.exists(p):
+                            try:
+                                os.remove(p)
+                            except Exception:
+                                pass
+                logger.info(f"Pruned {len(to_evict)} older document(s) to keep latest {MAX_STORED_DOCUMENTS}.")
                 
             data["documents"] = docs
             self._write_data_sync(data)
@@ -146,6 +170,14 @@ class FileDatabase:
             data = self._read_data_sync()
             docs = data.get("documents", [])
             count = len(docs)
+            for old_doc in docs:
+                for path_key in ("original_pdf_path", "translated_pdf_path", "translated_same_format_path"):
+                    p = old_doc.get(path_key)
+                    if p and os.path.exists(p):
+                        try:
+                            os.remove(p)
+                        except Exception:
+                            pass
             data["documents"] = []
             data["extracted_texts"] = []
             self._write_data_sync(data)

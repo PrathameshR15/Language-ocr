@@ -324,5 +324,24 @@ INPUT TEXT:
             return corrected.strip()
         return text
 
+    def summarize_document_llm(self, text: str, doc_type: str = "Document") -> Optional[str]:
+        """Generates a short, concise executive summary of the translated document."""
+        if not self.is_available() or not text or not text.strip():
+            return None
+
+        prompt = f"""You are a Multilingual Document Intelligence AI.
+Give a SHORT, crisp English summary of the following {doc_type}.
+
+Format your response cleanly with:
+- **Summary**: 1-2 short sentences on the main purpose.
+- **Key Points**: 3 brief bullet points (important names, dates, numbers, or decisions).
+
+Keep the entire response under 80 words, factual, and strictly grounded in the provided text.
+
+DOCUMENT TEXT:
+{text[:12000]}"""
+
+        return self._call_openai(prompt, timeout=45.0)
+
 
 llm_service = LLMEnhancementService()
