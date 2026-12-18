@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocTranslate Widget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./widget.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="widget-shell">
+        <!-- HEADER -->
+        <header class="widget-header">
+            <div class="widget-brand">
+                <div class="widget-logo">
+                    <i data-lucide="languages"></i>
+                </div>
+                <div>
+                    <div class="widget-title">DocTranslate <span class="w-brand-badge">AI</span></div>
+                    <div class="widget-sub">Auto-detect Source &rarr; English</div>
+                </div>
+            </div>
+            <div class="widget-header-actions">
+                <button id="wResetBtn" class="w-btn w-btn-ghost w-btn-xs hidden" type="button" title="Translate another file">
+                    <i data-lucide="plus"></i>
+                    <span>New</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- UPLOAD STATE -->
+        <section id="wUploadView" class="widget-body">
+            <div id="wDropzone" class="w-dropzone">
+                <input type="file" id="wFileInput" accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg,.tiff,.zip">
+                <div class="w-drop-icon">
+                    <i data-lucide="file-up"></i>
+                </div>
+                <p class="w-drop-title">Drop your document or image here</p>
+                <p class="w-drop-hint">PDF, DOCX, TXT, PNG, JPG, TIFF, ZIP &middot; Paste with Ctrl+V</p>
+                <span class="w-drop-cta">Choose File</span>
+            </div>
+
+            <div class="w-feature-strip">
+                <span class="w-feature-chip"><i data-lucide="sparkles"></i> Auto Language</span>
+                <span class="w-feature-chip"><i data-lucide="layout-template"></i> Preserves Layout</span>
+                <span class="w-feature-chip"><i data-lucide="zap"></i> Instant Summary</span>
+            </div>
+
+            <div id="wProgress" class="w-progress hidden">
+                <div class="w-progress-track">
+                    <div id="wProgressFill" class="w-progress-fill"></div>
+                </div>
+                <div class="w-progress-row">
+                    <div class="w-spinner"></div>
+                    <span id="wProgressText">Translating document...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESULT STATE -->
+        <section id="wResultView" class="widget-body widget-result hidden">
+            <div class="w-doc-bar">
+                <div class="w-doc-info">
+                    <div id="wDocTitle" class="w-doc-title">Document</div>
+                </div>
+                <div class="w-doc-actions">
+                    <button id="wCopyBtn" class="w-btn w-btn-secondary w-btn-xs" type="button" title="Copy English text">
+                        <i data-lucide="copy"></i>
+                        <span>Copy</span>
+                    </button>
+                    <div class="w-dropdown">
+                        <button id="wDlBtn" class="w-btn w-btn-primary w-btn-xs" type="button">
+                            <i data-lucide="download"></i>
+                            <span>Download</span>
+                            <i data-lucide="chevron-down"></i>
+                        </button>
+                        <div id="wDlMenu" class="w-dropdown-menu hidden">
+                            <a id="wDlOrig" target="_blank" class="w-dropdown-item">Original Format</a>
+                            <a id="wDlPdf" target="_blank" class="w-dropdown-item">PDF (.pdf)</a>
+                            <a id="wDlDocx" target="_blank" class="w-dropdown-item">Word (.docx)</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-tabs" role="tablist">
+                <button class="w-tab active" data-mode="pdf" type="button">Document</button>
+                <button class="w-tab" data-mode="translated" type="button">English</button>
+                <button class="w-tab" data-mode="original" type="button">Original</button>
+                <button class="w-tab" data-mode="summary" type="button">Summary</button>
+            </div>
+
+            <div id="wPdfPane" class="w-pane w-pdf-pane">
+                <iframe id="wPdfFrame" class="w-pdf-frame" src="about:blank"></iframe>
+            </div>
+            <div id="wTranslatedPane" class="w-pane w-text-pane hidden"></div>
+            <div id="wOriginalPane" class="w-pane w-text-pane hidden"></div>
+            <div id="wSummaryPane" class="w-pane w-text-pane hidden">Generating short summary...</div>
+        </section>
+
+        <div id="wToast" class="w-toast hidden"></div>
+    </div>
+
+    <script src="./widget.js"></script>
+</body>
+</html>
