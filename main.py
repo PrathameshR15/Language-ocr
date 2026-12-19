@@ -18,13 +18,16 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# CORS Middleware
+# CORS Middleware (supports '*' wildcard or comma-separated CORS_ORIGINS in .env)
+_raw_origins = [o.strip() for o in getattr(settings, "CORS_ORIGINS", "*").split(",") if o.strip()]
+_is_wildcard = not _raw_origins or "*" in _raw_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["*"] if _is_wildcard else _raw_origins,
+    allow_credentials=not _is_wildcard,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 # Custom Middleware & Exception Handling

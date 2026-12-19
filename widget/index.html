@@ -49,13 +49,40 @@
                 <span class="w-feature-chip"><i data-lucide="zap"></i> Instant Summary</span>
             </div>
 
-            <div id="wProgress" class="w-progress hidden">
-                <div class="w-progress-track">
-                    <div id="wProgressFill" class="w-progress-fill"></div>
-                </div>
-                <div class="w-progress-row">
-                    <div class="w-spinner"></div>
-                    <span id="wProgressText">Translating document...</span>
+            <div id="wProgress" class="w-progress idle">
+                <div class="w-tw-stage">
+                    <div class="w-loading-machines" aria-hidden="true">
+                        <div class="w-doc-scanner">
+                            <div class="w-sc-page">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="w-sc-slot"></div>
+                            <div class="w-sc-body">
+                                <div class="w-sc-window"><i class="w-sc-beam"></i></div>
+                                <i class="w-sc-led"></i>
+                            </div>
+                        </div>
+                        <span class="w-machine-arrow">&rarr;</span>
+                        <div class="w-typewriter">
+                            <div class="w-tw-slide"><i></i></div>
+                            <div class="w-tw-paper">
+                                <span class="w-tw-line w-tw-l1"></span>
+                                <span class="w-tw-line w-tw-l2"></span>
+                                <span class="w-tw-line w-tw-l3"></span>
+                            </div>
+                            <div class="w-tw-keyboard"></div>
+                        </div>
+                    </div>
+                    <div class="w-tw-info">
+                        <div id="wTwLiveText" class="w-tw-live-text">Waiting for a document...<span class="w-tw-cursor">|</span></div>
+                        <div class="w-progress-track">
+                            <div id="wProgressFill" class="w-progress-fill"></div>
+                        </div>
+                        <div class="w-progress-row">
+                            <div class="w-spinner"></div>
+                            <span id="wProgressText">Ready to translate</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

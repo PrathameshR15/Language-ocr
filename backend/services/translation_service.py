@@ -827,7 +827,7 @@ class TranslationService:
             return text
 
         # Step 0: Prevent hallucination on empty signature blocks / lines without any letters
-        if not re.search(r'[a-zA-Z\u0900-\u097F\u0980-\u09FF]', clean_text):
+        if not any(ch.isalpha() for ch in clean_text):
             res = f"{prefix}{clean_text}" if prefix else clean_text
             cls._cache[f"{source_lang.lower()}:{prefix}:{clean_text}"] = res
             return res
@@ -929,9 +929,8 @@ class TranslationService:
         for key, val in PROPER_NOUN_ENTITY_MAP.items():
             final_res = re.sub(r'\b' + re.escape(key) + r'\b', val, final_res, flags=re.IGNORECASE)
 
-        # 3. Strip any remaining untranslated Indic characters from English output
-        # (Bengali: \u0980-\u09FF, Devanagari: \u0900-\u097F)
-        final_res = re.sub(r'[\u0900-\u097F\u0980-\u09FF]+', '', final_res)
+        # 3. Strip any remaining untranslated Indic/Urdu characters from English output
+        final_res = re.sub(r'[\u0600-\u06FF\u0900-\u0D7F]+', '', final_res)
         final_res = re.sub(r'\s+', ' ', final_res).strip()
 
         full_result = f"{prefix}{final_res}" if prefix and not final_res.startswith(prefix.strip()) else final_res

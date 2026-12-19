@@ -32,6 +32,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentDoc = null;
     let toastTimer = null;
+    const twLiveText = document.getElementById('wTwLiveText');
+    let twTimer = null;
+
+    function startTypewriter() {
+        if (!twLiveText) return;
+        const phrases = [
+            'Reading document layout...',
+            'Detecting language & script...',
+            'Preserving names & tables...',
+            'Translating text to English...',
+            'Preparing your preview...'
+        ];
+        let pIdx = 0, cIdx = 0;
+        clearInterval(twTimer);
+        twTimer = setInterval(() => {
+            const phrase = phrases[pIdx];
+            cIdx++;
+            if (cIdx <= phrase.length) {
+                twLiveText.innerHTML = `${phrase.slice(0, cIdx)}<span class="w-tw-cursor">|</span>`;
+            } else if (cIdx > phrase.length + 18) {
+                pIdx = (pIdx + 1) % phrases.length;
+                cIdx = 0;
+            }
+        }, 45);
+    }
+
+    function stopTypewriter() {
+        clearInterval(twTimer);
+        twTimer = null;
+    }
 
     function showToast(msg) {
         if (!toast) return;
@@ -46,9 +76,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('files', files[0]);
 
-        progressWrap.classList.remove('hidden');
+        progressWrap.classList.remove('hidden', 'idle');
         progressFill.style.width = '40%';
         progressText.innerText = 'Uploading & detecting language...';
+        startTypewriter();
 
         try {
             progressFill.style.width = '75%';
@@ -63,15 +94,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!results || results.length === 0) throw new Error('No document returned');
 
             progressFill.style.width = '100%';
+            stopTypewriter();
             showResult(results[0]);
         } catch (err) {
+            stopTypewriter();
             showToast(err.message);
         } finally {
             setTimeout(() => {
-                progressWrap.classList.add('hidden');
+                stopTypewriter();
+                progressWrap.classList.add('idle');
                 progressFill.style.width = '0%';
+                progressText.innerText = 'Ready to translate';
+                if (twLiveText) twLiveText.innerHTML = 'Waiting for a document...<span class="w-tw-cursor">|</span>';
                 fileInput.value = '';
-            }, 300);
+            }, 350);
         }
     }
 

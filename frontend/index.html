@@ -60,13 +60,40 @@
                 </div>
             </div>
 
-            <div id="uploadProgress" class="upload-progress hidden">
-                <div class="progress-track">
-                    <div id="progressFill" class="progress-fill"></div>
-                </div>
-                <div class="progress-meta">
-                    <div class="spinner"></div>
-                    <span id="progressStatus">Detecting language and translating document...</span>
+            <div id="uploadProgress" class="upload-progress idle">
+                <div class="typewriter-stage">
+                    <div class="loading-machines" aria-hidden="true">
+                        <div class="doc-scanner">
+                            <div class="sc-page">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="sc-slot"></div>
+                            <div class="sc-body">
+                                <div class="sc-window"><i class="sc-beam"></i></div>
+                                <i class="sc-led"></i>
+                            </div>
+                        </div>
+                        <span class="machine-arrow">&rarr;</span>
+                        <div class="typewriter">
+                            <div class="tw-slide"><i></i></div>
+                            <div class="tw-paper">
+                                <span class="tw-line tw-l1"></span>
+                                <span class="tw-line tw-l2"></span>
+                                <span class="tw-line tw-l3"></span>
+                            </div>
+                            <div class="tw-keyboard"></div>
+                        </div>
+                    </div>
+                    <div class="tw-info">
+                        <div id="twLiveText" class="tw-live-text">Waiting for a document...<span class="tw-cursor">|</span></div>
+                        <div class="progress-track">
+                            <div id="progressFill" class="progress-fill"></div>
+                        </div>
+                        <div class="progress-meta">
+                            <div class="spinner"></div>
+                            <span id="progressStatus">Ready — drop a file or image above to start translating</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

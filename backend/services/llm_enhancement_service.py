@@ -8,38 +8,29 @@ from backend.utils.logger import logger
 import time
 
 class LLMEnhancementService:
-    """LLM integration using OpenAI (GPT-4o-mini) and OpenRouter fallback for translation, metadata extraction, and OCR correction."""
+    """LLM integration using OpenAI for translation, metadata extraction, and OCR correction."""
 
     def __init__(self):
         self.openai_key = (getattr(settings, "OPENAI_API_KEY", "") or os.environ.get("OPENAI_API_KEY", "")).strip()
         self.openai_model = getattr(settings, "OPENAI_VISION_MODEL", "gpt-4o-mini")
         self.openai_disabled_until = 0.0
 
-        self.openrouter_key = (getattr(settings, "OPENROUTER_API_KEY", "") or os.environ.get("OPENROUTER_API_KEY", "")).strip()
-        self.openrouter_model = getattr(settings, "OPENROUTER_MODEL", "openai/gpt-4o-mini")
-        self.openrouter_disabled_until = 0.0
-
     def is_available(self) -> bool:
-        openai_ok = bool(self.openai_key) and time.time() > self.openai_disabled_until
-        openrouter_ok = bool(self.openrouter_key) and time.time() > self.openrouter_disabled_until
-        return openai_ok or openrouter_ok
+        return bool(self.openai_key) and time.time() > self.openai_disabled_until
 
-    def _call_openrouter(self, prompt: str, timeout: float = 15.0, json_mode: bool = False) -> Optional[str]:
-        """Generic OpenRouter API fallback returning raw text response."""
-        if not self.openrouter_key or time.time() <= self.openrouter_disabled_until:
+    def _call_openai(self, prompt: str, timeout: float = 15.0, json_mode: bool = False) -> Optional[str]:
+        """Generic OpenAI API call returning raw text response."""
+        if not self.is_available():
             return None
         try:
-            url = "https://openrouter.ai/api/v1/chat/completions"
+            url = "https://api.openai.com/v1/chat/completions"
             headers = {
-                "Authorization": f"Bearer {self.openrouter_key}",
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://github.com/multilingual-ocr",
-                "X-Title": getattr(settings, "APP_NAME", "Multilingual OCR")
+                "Authorization": f"Bearer {self.openai_key}",
+                "Content-Type": "application/json"
             }
             payload: Dict[str, Any] = {
-                "model": self.openrouter_model,
-                "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": 1024
+                "model": self.openai_model,
+                "messages": [{"role": "user", "content": prompt}]
             }
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
@@ -47,49 +38,13 @@ class LLMEnhancementService:
             res = requests.post(url, json=payload, headers=headers, timeout=timeout)
             if res.status_code == 200:
                 data = res.json()
-                logger.info(f"[FALLBACK SUCCESS] OpenRouter ({self.openrouter_model}) completed request.")
                 return data["choices"][0]["message"]["content"].strip()
             else:
-                self.openrouter_disabled_until = time.time() + 300.0
-                logger.warning(f"OpenRouter API returned {res.status_code}: {res.text[:200]}. Circuit breaker active 5min.")
-        except Exception as e:
-            self.openrouter_disabled_until = time.time() + 300.0
-            logger.warning(f"OpenRouter API call failed: {e}. Circuit breaker active 5min.")
-        return None
-
-    def _call_openai(self, prompt: str, timeout: float = 15.0, json_mode: bool = False) -> Optional[str]:
-        """Generic OpenAI API call returning raw text response with automatic OpenRouter fallback."""
-        now = time.time()
-        # 1. Try OpenAI if configured and healthy
-        if self.openai_key and now > self.openai_disabled_until:
-            try:
-                url = "https://api.openai.com/v1/chat/completions"
-                headers = {
-                    "Authorization": f"Bearer {self.openai_key}",
-                    "Content-Type": "application/json"
-                }
-                payload: Dict[str, Any] = {
-                    "model": self.openai_model,
-                    "messages": [{"role": "user", "content": prompt}]
-                }
-                if json_mode:
-                    payload["response_format"] = {"type": "json_object"}
-
-                res = requests.post(url, json=payload, headers=headers, timeout=timeout)
-                if res.status_code == 200:
-                    data = res.json()
-                    return data["choices"][0]["message"]["content"].strip()
-                else:
-                    self.openai_disabled_until = now + 300.0
-                    logger.warning(f"OpenAI API returned {res.status_code}. Circuit breaker active 5min. Falling back to OpenRouter...")
-            except Exception as e:
                 self.openai_disabled_until = time.time() + 300.0
-                logger.warning(f"OpenAI API call failed: {e}. Circuit breaker active 5min. Falling back to OpenRouter...")
-
-        # 2. Seamless Fallback: OpenRouter
-        if self.openrouter_key and time.time() > self.openrouter_disabled_until:
-            return self._call_openrouter(prompt, timeout=timeout, json_mode=json_mode)
-
+                logger.warning(f"OpenAI API returned {res.status_code}. Circuit breaker active 5min.")
+        except Exception as e:
+            self.openai_disabled_until = time.time() + 300.0
+            logger.warning(f"OpenAI API call failed: {e}. Circuit breaker active 5min.")
         return None
 
     def extract_metadata_llm(self, text: str) -> Optional[Dict[str, Any]]:

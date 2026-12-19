@@ -37,9 +37,8 @@ class Settings(BaseModel):
     MAX_FILE_SIZE_MB: int = int(os.getenv("MAX_FILE_SIZE_MB", "50"))
     ALLOWED_EXTENSIONS: List[str] = ["pdf", "png", "jpeg", "jpg", "tiff", "docx", "zip", "txt"]
     RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
+    CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "*")
     
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
     OCR_ENGINE: str = os.getenv("OCR_ENGINE", "auto").lower()  # Options: 'auto', 'surya', 'easyocr', 'rapidocr', 'paddleocr'
     ENABLE_LLM_OCR_CORRECTION: bool = os.getenv("ENABLE_LLM_OCR_CORRECTION", "True").lower() in ("true", "1", "yes")
     
@@ -57,8 +56,6 @@ class Settings(BaseModel):
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     ENABLE_OPENAI_VISION: bool = os.getenv("ENABLE_OPENAI_VISION", "False").lower() in ("true", "1", "yes")
     OPENAI_VISION_MODEL: str = os.getenv("OPENAI_VISION_MODEL", "gpt-4o-mini")
-    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
-    OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
     QUALITY_PASS_THRESHOLD: int = int(os.getenv("QUALITY_PASS_THRESHOLD", "75"))
     QUALITY_WARN_THRESHOLD: int = int(os.getenv("QUALITY_WARN_THRESHOLD", "50"))
     QUALITY_FAIL_THRESHOLD: int = int(os.getenv("QUALITY_FAIL_THRESHOLD", "25"))

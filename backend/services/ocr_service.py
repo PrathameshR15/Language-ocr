@@ -217,7 +217,7 @@ class OCRService:
         words = [w.strip() for w in total_text.split() if len(w.strip()) > 2]
         if words and indic_char_count == 0:
             # Allow standard punctuation, currency, numbers, and symbols
-            noisy_words = [w for w in words if re.search(r'[^a-zA-Z0-9\s\u0900-\u097F\.\,\-\/\:\;\(\)₹%\@\#\$\&\*\+=\[\]\{\}"\'\|]', w)]
+            noisy_words = [w for w in words if re.search(r'[^a-zA-Z0-9\s\u0600-\u06FF\u0900-\u0D7F\.\,\-\/\:\;\(\)₹%\@\#\$\&\*\+=\[\]\{\}"\'\|]', w)]
             if len(noisy_words) / float(len(words)) > 0.40:
                 return True
 

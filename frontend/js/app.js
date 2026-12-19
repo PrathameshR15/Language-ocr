@@ -127,6 +127,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Typewriter Status Cycler during translation
+    const twLiveText = document.getElementById('twLiveText');
+    let twTimer = null;
+    function startTypewriter() {
+        if (!twLiveText) return;
+        const phrases = [
+            'Reading document layout...',
+            'Detecting language & script...',
+            'Preserving Indian names & tables...',
+            'Translating text into English...',
+            'Formatting your final document...'
+        ];
+        let pIdx = 0, cIdx = 0;
+        clearInterval(twTimer);
+        twTimer = setInterval(() => {
+            const phrase = phrases[pIdx];
+            cIdx++;
+            if (cIdx <= phrase.length) {
+                twLiveText.innerHTML = `${phrase.slice(0, cIdx)}<span class="tw-cursor">|</span>`;
+            } else if (cIdx > phrase.length + 18) {
+                pIdx = (pIdx + 1) % phrases.length;
+                cIdx = 0;
+            }
+        }, 45);
+    }
+    function stopTypewriter() {
+        clearInterval(twTimer);
+        twTimer = null;
+    }
+
     // Shared Upload Handler
     async function uploadFiles(files) {
         if (!files || files.length === 0) return;
@@ -136,9 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('files', files[i]);
         }
 
-        uploadProgress.classList.remove('hidden');
+        uploadProgress.classList.remove('hidden', 'idle');
         progressFill.style.width = '30%';
         progressStatus.innerText = 'Uploading document & detecting language...';
+        startTypewriter();
 
         try {
             progressFill.style.width = '65%';
@@ -158,11 +189,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             progressFill.style.width = '100%';
             progressStatus.innerText = 'Translation complete';
+            stopTypewriter();
             showToast('Document translated successfully.', 'success');
 
             setTimeout(() => {
-                uploadProgress.classList.add('hidden');
+                uploadProgress.classList.add('idle');
                 progressFill.style.width = '0%';
+                progressStatus.innerText = 'Ready — drop a file or image above to start translating';
+                if (twLiveText) twLiveText.innerHTML = 'Waiting for a document...<span class="tw-cursor">|</span>';
                 fileInput.value = '';
 
                 fetchDocuments().then(() => {
@@ -170,11 +204,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         loadDocumentDetail(uploadedResults[0].id);
                     }
                 });
-            }, 500);
+            }, 600);
         } catch (error) {
+            stopTypewriter();
             showToast('Upload error: ' + error.message, 'error');
-            uploadProgress.classList.add('hidden');
+            uploadProgress.classList.add('idle');
             progressFill.style.width = '0%';
+            progressStatus.innerText = 'Ready — drop a file or image above to start translating';
+            if (twLiveText) twLiveText.innerHTML = 'Waiting for a document...<span class="tw-cursor">|</span>';
         }
     }
 
