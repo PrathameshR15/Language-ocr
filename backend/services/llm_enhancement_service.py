@@ -18,33 +18,44 @@ class LLMEnhancementService:
     def is_available(self) -> bool:
         return bool(self.openai_key) and time.time() > self.openai_disabled_until
 
-    def _call_openai(self, prompt: str, timeout: float = 15.0, json_mode: bool = False) -> Optional[str]:
-        """Generic OpenAI API call returning raw text response."""
+    def _call_openai(self, prompt: str, timeout: float = 45.0, json_mode: bool = False) -> Optional[str]:
+        """Generic OpenAI API call returning raw text response with retry on transient timeout/5xx."""
         if not self.is_available():
             return None
-        try:
-            url = "https://api.openai.com/v1/chat/completions"
-            headers = {
-                "Authorization": f"Bearer {self.openai_key}",
-                "Content-Type": "application/json"
-            }
-            payload: Dict[str, Any] = {
-                "model": self.openai_model,
-                "messages": [{"role": "user", "content": prompt}]
-            }
-            if json_mode:
-                payload["response_format"] = {"type": "json_object"}
+        url = "https://api.openai.com/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.openai_key}",
+            "Content-Type": "application/json"
+        }
+        payload: Dict[str, Any] = {
+            "model": self.openai_model,
+            "messages": [{"role": "user", "content": prompt}]
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
 
-            res = requests.post(url, json=payload, headers=headers, timeout=timeout)
-            if res.status_code == 200:
-                data = res.json()
-                return data["choices"][0]["message"]["content"].strip()
-            else:
-                self.openai_disabled_until = time.time() + 300.0
-                logger.warning(f"OpenAI API returned {res.status_code}. Circuit breaker active 5min.")
-        except Exception as e:
-            self.openai_disabled_until = time.time() + 300.0
-            logger.warning(f"OpenAI API call failed: {e}. Circuit breaker active 5min.")
+        for attempt in range(2):
+            try:
+                res = requests.post(url, json=payload, headers=headers, timeout=timeout)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data["choices"][0]["message"]["content"].strip()
+                elif res.status_code in (401, 403):
+                    self.openai_disabled_until = time.time() + 300.0
+                    logger.warning(f"OpenAI API auth error ({res.status_code}). Circuit breaker active 5min.")
+                    return None
+                else:
+                    logger.warning(f"OpenAI API returned {res.status_code} (attempt {attempt + 1}/2).")
+                    if attempt == 0:
+                        time.sleep(1.5)
+            except requests.exceptions.Timeout as e:
+                logger.warning(f"OpenAI API timeout (attempt {attempt + 1}/2, timeout={timeout}s): {e}")
+                if attempt == 0:
+                    time.sleep(1.0)
+            except Exception as e:
+                logger.warning(f"OpenAI API call failed (attempt {attempt + 1}/2): {e}")
+                if attempt == 0:
+                    time.sleep(1.0)
         return None
 
     def extract_metadata_llm(self, text: str) -> Optional[Dict[str, Any]]:
@@ -215,7 +226,7 @@ PARAGRAPHS TO CORRECT:
             except Exception:
                 pass
 
-            raw_resp = self._call_llm_raw(prompt, timeout=20.0)
+            raw_resp = self._call_llm_raw(prompt, timeout=60.0)
             if raw_resp:
                 try:
                     cleaned_json_str = re.sub(r'^```(?:json)?\s*', '', raw_resp.strip(), flags=re.MULTILINE)
